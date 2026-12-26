@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atalaya board: Focus</title>
+<script>
+// The theme goes from one artboard to another in the address. The application uses the theme module of react-kit.
+let theme=new URLSearchParams(location.search).get('theme')||'light';
+const dark=matchMedia('(prefers-color-scheme: dark)');
+function setTheme(t){theme=t;document.documentElement.classList.toggle('dark',t==='dark'||(t==='system'&&dark.matches))}
+const page=u=>u.split('?')[0]+(theme==='light'?'':'?theme='+theme);
+setTheme(theme);dark.addEventListener('change',()=>setTheme(theme));
+document.addEventListener('click',e=>{const a=e.target.closest('a[href*=".html"]');if(a)a.setAttribute('href',page(a.getAttribute('href')))},true);
+</script>
+<style>
+/* Tokens of @jsisques/ui-kit, src/theme.css */
+:root {
+  color-scheme: light;
+  --radius: 0.5rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.955 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted-foreground: oklch(0.5 0 0);
+  --accent: oklch(0.955 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.55 0.22 27);
+  --destructive-foreground: oklch(0.985 0 0);
+  --success: oklch(0.52 0.13 150);
+  --success-foreground: oklch(0.985 0 0);
+  --warning: oklch(0.53 0.12 65);
+  --warning-foreground: oklch(0.985 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.63 0 0);
+  --ring: oklch(0.55 0 0);
+}
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22);
+  --destructive-foreground: oklch(0.145 0 0);
+  --success: oklch(0.72 0.17 150);
+  --success-foreground: oklch(0.145 0 0);
+  --warning: oklch(0.8 0.15 80);
+  --warning-foreground: oklch(0.145 0 0);
+  --border: oklch(0.3 0 0);
+  --input: oklch(0.55 0 0);
+  --ring: oklch(0.65 0 0);
+}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--background);color:var(--foreground);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}svg{width:16px;height:16px;flex:none}
+:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mut{color:var(--muted-foreground)}.wrn{color:var(--warning)}.ok{color:var(--success)}
+.btn{color:inherit;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 16px;border-radius:calc(var(--radius)*.75);border:1px solid transparent;background:none;font-weight:500;white-space:nowrap;transition:background-color .15s}
+.btn:hover{background:var(--accent)}.btn.pri{background:var(--primary);color:var(--primary-foreground)}.btn.pri:hover{background:color-mix(in oklab,var(--primary) 90%,transparent)}
+.btn.out{border-color:var(--input);background:var(--background)}.btn.out:hover{background:var(--accent)}.btn.icon{width:36px;padding:0}
+.ctl{height:36px;width:100%;min-width:0;border:1px solid var(--input);border-radius:calc(var(--radius)*.75);background:var(--background);padding:0 12px}
+textarea.ctl{height:auto;padding:8px 12px;resize:vertical}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-size:16px!important;background-position:right 8px center!important;padding-right:30px!important}
+option{background:var(--popover);color:var(--popover-foreground)}
+/* Shell */
+.top{display:flex;align-items:center;gap:20px;padding:10px 24px;border-bottom:1px solid var(--border);flex:none}
+.brand{font-size:16px;font-weight:650}.nav{display:flex;gap:2px;flex:1}
+.nav a{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:calc(var(--radius)*.75);text-decoration:none;color:var(--muted-foreground);font-weight:500}
+.nav a:hover{background:var(--accent)}.nav a[aria-current]{color:var(--foreground);background:var(--secondary)}.nav svg{display:none}
+.sync{font-size:13px;color:var(--muted-foreground);margin-right:-8px}.syn{position:relative}.bl{display:inline-flex;align-items:center;gap:8px}.spn{position:absolute;inset:0;display:none;align-items:center;justify-content:center}.syn[aria-busy=true]{opacity:.5;cursor:default}.syn[aria-busy=true] .bl{opacity:0}.syn[aria-busy=true] .spn{display:flex}.spn svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 24px;flex:none}
+.rem{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:12px 24px 0;padding:10px 16px;border:1px solid var(--warning);border-radius:var(--radius);background:var(--card);flex:none}.rem p{flex:1 1 320px}.rem b{font-weight:500;color:var(--warning)}.rem div{display:flex;flex-wrap:wrap;gap:8px}
+.bar h1{font-size:18px;font-weight:650;margin-right:8px}.bar .search{width:260px}.fil{display:flex;align-items:center;gap:10px}.fil select{width:auto}.fil label.chk{display:flex;gap:8px;align-items:center;white-space:nowrap;min-height:36px}
+input[type=checkbox]{appearance:none;flex:none;margin:0;width:16px;height:16px;border:1px solid var(--input);border-radius:calc(var(--radius)*.5);background:var(--background) center/12px no-repeat}
+input[type=checkbox]:checked{border-color:var(--primary);background-color:var(--primary);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='oklch(0.985 0 0)' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")}
+.dark input[type=checkbox]:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='oklch(0.205 0 0)' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")}
+.count{margin-left:auto;color:var(--muted-foreground);white-space:nowrap}.ftog{display:none!important}
+.work{flex:1;min-height:0;display:flex;position:relative}
+main{position:relative;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+/* Cards */
+.card{position:relative;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px;display:flex;flex-direction:column;gap:6px}
+.card[draggable=true]{cursor:grab}.card:hover{border-color:var(--input)}.card.sel{border-color:var(--foreground);box-shadow:0 0 0 1px var(--foreground)}.card.drag{opacity:.45}
+.card .t{all:unset;cursor:pointer;font-weight:500;overflow-wrap:anywhere}.card .t::after{content:"";position:absolute;inset:0;border-radius:var(--radius)}
+.card .t:focus-visible::after{outline:2px solid var(--ring);outline-offset:2px}
+.src{font-size:13px;color:var(--muted-foreground);display:flex;justify-content:space-between;align-items:center;gap:8px}.id{display:flex;align-items:center;gap:6px;min-width:0}
+.chip{display:inline-flex;align-items:center;height:20px;padding:0 8px;border:1px solid transparent;border-radius:calc(var(--radius)*.75);background:var(--secondary);color:var(--secondary-foreground);font-size:12px;font-weight:500;white-space:nowrap}
+.ln{display:flex;align-items:center;gap:6px;font-size:13px}.ln svg{width:14px;height:14px}
+.st{position:relative;z-index:1;display:inline-flex;align-items:center;margin:0 0 -4px -6px;border-radius:calc(var(--radius)*.5);align-self:flex-start}
+.st:hover{background:var(--accent)}.st svg{position:absolute;left:6px;pointer-events:none;width:14px;height:14px}
+.st select{field-sizing:content;border:0;background-color:transparent;padding:3px 0 3px 26px;font-size:13px;min-height:26px;border-radius:inherit;cursor:pointer;color:var(--muted-foreground)}
+.hd{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;padding:0 4px 10px}.hd .n{color:var(--muted-foreground);font-weight:400}
+.over{background:color-mix(in oklab,var(--accent) 50%,transparent)!important;outline:2px dashed var(--input);outline-offset:-2px}
+.none{padding:32px 16px;text-align:center;font-weight:500}
+.empty{margin:auto;display:flex;flex-direction:column;align-items:center;gap:8px;padding:32px 16px;text-align:center}.empty b{font-weight:500}.empty span{color:var(--muted-foreground)}
+.sk{height:88px;border-radius:calc(var(--radius)*.75);background:color-mix(in oklab,var(--foreground) 10%,transparent);animation:pu 2s cubic-bezier(.4,0,.6,1) infinite}@keyframes pu{50%{opacity:.5}}
+/* Issue panel */
+.panel{width:420px;background:var(--popover);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;z-index:5}
+.over-panel .panel{position:absolute;right:0;top:0;bottom:0;box-shadow:-12px 0 32px rgb(0 0 0/.12)}
+.ph{display:flex;align-items:center;gap:4px;padding:10px 12px 10px 24px;border-bottom:1px solid var(--border)}.ph span{flex:1}
+.pb{flex:1;overflow:auto;padding:20px 24px;display:grid;gap:22px;align-content:start}.pb h2{font-size:18px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
+.pb h3{font-size:14px;font-weight:600;margin-bottom:8px}.fld{display:grid;gap:6px;font-weight:500}.fld .ctl{font-weight:400}.fld small{font-size:13px;font-weight:400;color:var(--muted-foreground)}
+.rows li{display:flex;gap:8px;padding:8px 0;border-top:1px solid var(--border);align-items:flex-start}.rows li svg{margin-top:2px}.rows li:first-child{border:0;padding-top:0}
+.cm{display:grid;gap:14px}.cm b{font-weight:600}.pf{border-top:1px solid var(--border);padding:12px 24px;display:flex;gap:8px;justify-content:space-between}
+dialog{border:1px solid var(--border);border-radius:calc(var(--radius)*1.5);background:var(--popover);color:var(--popover-foreground);padding:24px;width:calc(100% - 32px);max-width:512px;box-shadow:0 10px 30px rgb(0 0 0/.2)}dialog::backdrop{background:rgb(0 0 0/.5)}
+dialog form{display:grid;gap:16px}dialog h2{font-size:18px}.acts{display:flex;justify-content:flex-end;gap:8px}
+.toast{position:fixed;right:12px;bottom:12px;width:calc(100% - 24px);max-width:384px;z-index:30;display:flex;align-items:flex-start;gap:12px;padding:16px;background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 10px 15px -3px rgb(0 0 0/.1),0 4px 6px -4px rgb(0 0 0/.1)}.toast.success{border-left:4px solid var(--success)}.toast.destructive{border-left:4px solid var(--destructive)}
+.tx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;overflow-wrap:anywhere}.tx b{font-weight:600}.tx span{color:var(--muted-foreground)}.tx .btn{margin-top:4px;min-height:32px;padding:0 12px}.toast>.btn{margin:-8px -8px 0 0}
+.pv{position:relative;font-size:13px;border:1px dashed var(--input);border-radius:var(--radius);padding:6px 10px}.pv div{position:absolute;right:0;top:calc(100% + 4px);z-index:20;width:240px;background:var(--popover);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px}.pv label{display:flex;gap:8px;padding:4px 0}
+.tabs{display:none}
+@media(max-width:767px){
+.btn,.ctl{min-height:44px}.ctl{font-size:16px}.btn.icon{width:44px}
+.top{padding:8px 16px;gap:8px}.brand{margin-right:auto}.sync .long,.syn .lb{display:none}.sync{margin-right:0}.syn,.top .pri{width:44px;padding:0}.top .pri span{display:none}
+.nav{position:fixed;bottom:0;left:0;right:0;background:var(--background);border-top:1px solid var(--border);padding:4px 8px calc(4px + env(safe-area-inset-bottom));z-index:4}
+.nav a{flex:1;flex-direction:column;gap:2px;font-size:12px;padding:6px 0;background:none!important}.nav svg{display:block;width:20px;height:20px}body{padding-bottom:60px}
+.rem{margin:10px 16px 0;padding:12px}.rem p{flex-basis:100%}.rem .btn{padding:0 10px}.bar{flex-wrap:wrap;padding:10px 16px;gap:8px}.bar h1,.count{display:none}.bar .search{flex:1;width:auto}.ftog{display:inline-flex!important}
+.fil{display:none;width:100%;flex-wrap:wrap}.fil.open{display:flex}.fil select{flex:1 1 40%}.fil label.chk{min-height:44px}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:0 16px;border-bottom:1px solid var(--border);flex:none}.tabs button{flex:1 0 auto;background:none;border:0;border-bottom:2px solid transparent;min-height:48px;padding:4px 6px;color:var(--muted-foreground);font-size:14px;font-weight:500;white-space:nowrap}.tabs button:hover{color:var(--foreground)}.tabs button:focus-visible{outline-offset:-2px}.tabs button[aria-selected=true]{color:var(--foreground);border-color:var(--primary)}.tabs .n{display:block;font-weight:400}
+.st select{min-height:44px;font-size:14px}.st{margin-bottom:-8px}.card .t{font-size:15px}
+.panel{position:fixed!important;inset:0;width:auto;border:0;z-index:10}.ph{padding-left:16px}.pb{padding:16px}.pf{padding:10px 16px}
+.pv{display:none}.toast{bottom:72px}.tx .btn{min-height:44px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Direction: Focus */
+.board{flex:1;min-height:0;display:flex;overflow-x:auto}
+.board>.col,.rail{display:flex;flex-direction:column;min-height:0}.board>.col{flex:1;min-width:220px;padding:8px 8px 0}
+.rail{width:280px;flex:none;border-right:1px solid var(--border);padding:8px 8px 0 16px}.sc{overflow:auto;flex:1;padding:2px 2px 60px}.cards{display:grid;gap:8px}
+.rail .cards{gap:0}.rail .card{flex-flow:row wrap;align-items:center;gap:4px 10px;padding:8px 6px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:none}
+.rail .src,.rail .card .t{flex:0 0 100%}.rail .wh{display:none}.rail .st{margin:0 0 0 -6px}
+.rail .card:hover,.rail .card.sel{background:color-mix(in oklab,var(--accent) 50%,transparent)}.rail .card.sel{box-shadow:inset 3px 0 0 var(--foreground)}
+.dz{display:none;position:absolute;top:8px;bottom:8px;right:8px;width:128px;z-index:6;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:8px;background:var(--popover);border:2px dashed var(--input);border-radius:var(--radius);font-size:13px;color:var(--muted-foreground)}.dz b{color:var(--foreground);font-size:14px}.dragging .dz{display:flex}.dz *{pointer-events:none}
+.over-panel .dz{right:428px}
+@media(max-width:767px){.board{display:block;overflow:auto;padding:12px 16px}.board>.col,.rail{width:auto;min-width:0;border:0;padding:0}.sc{overflow:visible;padding:0}.hd{display:none}.donet{display:none!important}}
+@media(min-width:768px) and (max-width:1199px){.rail{width:240px}.has-panel:not(.over-panel) .rail{display:none}.dz{width:96px}}
+@media(min-width:1200px) and (max-width:1439px){.has-panel.has-done .rail{display:none}}
+.rail .st{order:1}.rail .ln.wrn{order:2}
+</style></head><body>
+<header class="top"><span class="brand">Atalaya</span><nav class="nav" aria-label="Main"><a href="#" aria-current="page" data-na=""><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z"/></svg>Board</a><a href="04-projects.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3z"/></svg>Projects</a><a href="05-metrics.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Metrics</a><a href="06-settings.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Settings</a></nav><span class="sync" role="status"><span class="long">Synced </span>2 min ago</span><button class="btn out syn" data-sync aria-label="Sync with GitHub"><span class="bl"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14-4.5L3 9M3 4v5h5M4 13a8 8 0 0 0 14 4.5l3-2.5M21 20v-5h-5"/></svg><span class="lb">Sync</span></span><span class="spn"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v4" opacity="0.125" transform="rotate(0 12 12)"/><path d="M12 3v4" opacity="0.25" transform="rotate(45 12 12)"/><path d="M12 3v4" opacity="0.375" transform="rotate(90 12 12)"/><path d="M12 3v4" opacity="0.5" transform="rotate(135 12 12)"/><path d="M12 3v4" opacity="0.625" transform="rotate(180 12 12)"/><path d="M12 3v4" opacity="0.75" transform="rotate(225 12 12)"/><path d="M12 3v4" opacity="0.875" transform="rotate(270 12 12)"/><path d="M12 3v4" opacity="1" transform="rotate(315 12 12)"/></svg></span></button><button class="btn pri" data-new aria-label="New issue"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>New issue</span></button></header>
+<section class="rem" aria-label="Reminder"><p><b>The .github repository is missing.</b> The shared issue templates are saved there.</p><div><a class="btn out" href="https://github.com/new?name=.github&amp;visibility=public" target="_blank" rel="noopener">Create it on GitHub</a><button class="btn" data-later>Remind me in a week</button></div></section>
+<div class="bar"><h1>Board</h1><div class="search"><label class="sr" for="q">Search titles, projects and numbers</label><input class="ctl" id="q" type="search" placeholder="Search issues"></div><button class="btn out ftog" data-ftog aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M7 12h10M10 18h4"/></svg><span class="fn">Filters</span></button><div class="fil"><label class="sr" for="fr">Project</label><select class="ctl" id="fr"><option value="">All projects</option><option>atalaya</option><option>ui-kit</option><option>react-kit</option><option>nestjs-kit</option><option>ddd-kit</option><option>scaffold</option></select><label class="sr" for="ft">Type</label><select class="ctl" id="ft"><option value="">All types</option><option value="feature">Features</option><option value="bug">Bugs</option></select><label class="chk"><input type="checkbox" id="fb">Blocked only</label><button class="btn clr" data-clear hidden>Clear</button></div><span class="count" role="status"></span><button class="btn out donet" data-donet aria-expanded="false"></button><details class="pv"><summary style="display:list-item;padding:0">Design preview</summary><div><label><input type="checkbox" id="rej">GitHub rejects the next move</label><label><input type="checkbox" id="busy">Busy board</label><label><input type="checkbox" id="sf">The next sync fails</label><label><input type="checkbox" id="ld">Loading</label></div></details></div>
+<div class="work"><main></main><aside class="panel" aria-label="Issue" hidden></aside></div>
+<dialog aria-labelledby="nt"><form><h2 id="nt">New issue</h2><label class="fld">Repository<select class="ctl" name="repo" required><option value="">Choose a repository</option><option>atalaya</option><option>ui-kit</option><option>react-kit</option><option>nestjs-kit</option><option>ddd-kit</option><option>scaffold</option></select></label><label class="fld">Template<select class="ctl" name="type"><option value="feature">Feature request</option><option value="bug">Bug report</option></select></label><label class="fld">Title<input class="ctl" name="title" required></label><label class="fld">Description<textarea class="ctl" name="d" rows="4"></textarea></label><div class="acts"><button type="button" class="btn out" data-cancel>Cancel</button><button class="btn pri">Create issue</button></div></form></dialog>
+<div class="toast" role="status" hidden></div>
+<script>
+// Sample data: real titles of JSisques repositories; statuses, links and comments are made up for the design.
+const raw=[
+['ui-kit',14,'Add Badge','In review','feature',{pr:[25,'open'],when:'2 h',ai:1,d:'A short label for the state of a record. Batch 2 of the closed list of components.\n\nIt needs variants for neutral, positive and destructive states.',c:[['JSisques','yesterday','Atalaya will be the first application that uses it, so take its cases into account.'],['Atalaya app','2 h ago','Opened the pull request. The destructive variant reuses the token of Button.']]}],
+['scaffold',97,'chore(deps): update dependency vite','PR',null,{when:'2 h'}],
+['scaffold',93,'The language selector keeps the native look of the browser','In review','bug',{pr:[96,'open'],when:'5 h'}],
+['ui-kit',13,'Add Alert','In progress','feature',{when:'40 min',ai:1}],
+['nestjs-kit',80,'Trace the buses and the messaging with OpenTelemetry','In progress','feature',{pr:[81,'draft'],when:'1 h'}],
+['atalaya',1,'Check what the GitHub App can do','In progress','feature',{when:'3 d',d:'Phase 0. Check that a GitHub App can read and set the native issue statuses, and that the webhooks say who made each change.',blocks:['atalaya #4']}],
+['scaffold',94,'Use the theme of react-kit in the web app','Todo','feature',{when:'6 h'}],
+['scaffold',95,'Show the errors of the web app with the Alert of ui-kit','Todo','feature',{by:['ui-kit',13],when:'6 h'}],
+['atalaya',2,'Start the monorepo from scaffold','Todo','feature',{when:'3 d'}],
+['ui-kit',15,'Add Spinner, and a loading state for Button','Todo','feature',{when:'1 d'}],
+['atalaya',3,'Decide where Atalaya is deployed',null,'feature',{when:'3 d'}],
+['atalaya',4,'Connect the GitHub App and activate repositories','Backlog','feature',{by:['atalaya',1],when:'3 d'}],
+['atalaya',5,'Import the history of a repository as events','Backlog','feature',{by:['atalaya',4],when:'3 d'}],
+['atalaya',6,'Store GitHub webhooks as events','Backlog','feature',{by:['atalaya',4],when:'3 d'}],
+['atalaya',10,'Sign in with GitHub','Backlog','feature',{when:'3 d'}],
+['atalaya',11,'Show the global board with filters','Backlog','feature',{by:['atalaya',10],when:'3 d'}],
+['ui-kit',16,'Add Skeleton','Backlog','feature',{when:'1 d'}],['ui-kit',17,'Add Empty','Backlog','feature',{when:'1 d'}],
+['ui-kit',18,'Add DropdownMenu','Backlog','feature',{when:'1 d'}],['ui-kit',19,'Add Tabs','Backlog','feature',{when:'1 d'}],
+['ui-kit',20,'Add DataTable, connected to react-kit','Draft','feature',{by:['ui-kit',16],when:'1 d'}],
+['scaffold',91,'Trace the api with OpenTelemetry','Backlog','feature',{by:['nestjs-kit',80],when:'1 d'}],
+['scaffold',90,'Serve the web app in infra/compose, with its security headers','Backlog','feature',{when:'1 d'}],
+['scaffold',89,'Version the REST endpoints with /v1',null,'feature',{when:'2 d'}],
+['scaffold',88,'Answer with the field that a value object rejected','Backlog','feature',{when:'2 d'}],
+['ui-kit',21,'Go to a page from Pagination','Done','feature',{pr:[23,'merged'],when:'3 h'}],
+['react-kit',45,'Add the theme module','Done','feature',{pr:[46,'merged'],when:'5 h'}],
+['ddd-kit',472,'Say which field a value object of a command rejected','Done','feature',{pr:[473,'merged'],when:'1 d'}],
+['ddd-kit',469,'Filters accept NUL characters and years that PostgreSQL rejects','Done','bug',{pr:[470,'merged'],when:'1 d'}],
+['nestjs-kit',79,'Add a rate limit module','Done','feature',{when:'2 d'}],
+['nestjs-kit',75,'Check permissions in MCP tools','Done','feature',{pr:[76,'merged'],when:'2 d'}]];
+const items=raw.map(([repo,num,title,status,type,x])=>({repo,num,title,status,type,id:repo+'#'+num,...x}));
+const S=['Draft','Backlog','Todo','In progress','In review','Done'];
+const C=[['backlog','Backlog','Backlog'],['progress','In progress','In progress'],['review','In review','In review'],['done','Done','Done']];
+const colOf=i=>({'In progress':'progress','In review':'review',PR:'review',Done:'done'})[i.status]||'backlog';
+const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const svg=p=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const o='<circle cx="12" cy="12" r="9"/>';
+const G={none:'<circle cx="12" cy="12" r="9" stroke-dasharray="1 5"/>',Draft:'<circle cx="12" cy="12" r="9" stroke-dasharray="4 4"/>',Backlog:o+'<path d="M8 12h8"/>',Todo:o,'In progress':o+'<path d="M12 7a5 5 0 0 1 0 10z" fill="currentColor"/>','In review':o+'<circle cx="12" cy="12" r="3.5" fill="currentColor"/>',Done:'<circle cx="12" cy="12" r="10" fill="currentColor"/><path d="m8 12 3 3 5-6" stroke="var(--card)"/>',
+pr:'<circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M6 8v8M12 5h3a3 3 0 0 1 3 3v8"/>',block:o+'<path d="m6 6 12 12"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>'};
+const ic=n=>n==='Done'?svg(G[n]).replace('<svg','<svg class="ok"'):svg(G[n]);
+const st={q:'',repo:'',type:'',blocked:false,open:null,tab:1,done:false,load:false};
+const mob=matchMedia('(max-width:767px)');
+const blocked=i=>i.by&&items.some(b=>b.repo===i.by[0]&&b.num===i.by[1]&&b.status!=='Done')&&i.status!=='Done';
+const shown=()=>items.filter(i=>(!st.repo||i.repo===st.repo)&&(!st.type||i.type===st.type)&&(!st.blocked||blocked(i))&&(!st.q||(i.title+' '+i.repo+' #'+i.num).toLowerCase().includes(st.q.toLowerCase())));
+const opts=i=>(i.status?'':'<option value="" selected>No status</option>')+S.map(s=>`<option${s===i.status?' selected':''}>${s}</option>`).join('');
+const stat=i=>i.status==='PR'?`<span class="ln mut">${ic('pr')}Pull request without an issue</span>`:`<span class="st">${ic(i.status||'none')}<select data-move="${i.id}" data-k="s${i.id}" aria-label="Status of ${esc(i.title)}">${opts(i)}</select></span>`;
+const card=i=>`<li><article class="card${st.open===i.id?' sel':''}" data-id="${i.id}" draggable="${i.status!=='PR'}"><div class="src"><span class="id"><span class="chip">${i.repo}</span>#${i.num}${i.type==='bug'?' · Bug':''}</span><span class="wh">${i.when}</span></div><button class="t" data-open="${i.id}" data-k="o${i.id}">${esc(i.title)}</button>${blocked(i)?`<span class="ln wrn">${ic('block')}Blocked by ${i.by[0]===i.repo?'':i.by[0]+' '}#${i.by[1]}</span>`:''}${i.pr?`<span class="ln mut">${ic('pr')}#${i.pr[0]} ${i.pr[1]}</span>`:''}${stat(i)}</article></li>`;
+const head=(c,n)=>`<h2 class="hd">${ic(c[1])}${c[1]} <span class="n">${n}</span></h2>`;
+const list=a=>a.length?`<ul class="cards">${a.map(card).join('')}</ul>`:'<p class="none">No issues here</p>';
+const inCol=(a,k)=>a.filter(i=>colOf(i)===k);
+const column=(c,a)=>`<section class="${c[0]==='backlog'?'rail':'col'}" data-drop="${c[2]}" aria-label="${c[1]}">${head(c,inCol(a,c[0]).length)}<div class="sc" data-sc="${c[0]}">${list(inCol(a,c[0]))}</div></section>`;
+const tabs=a=>`<div class="tabs" role="tablist" aria-label="Columns">${C.map((c,n)=>`<button role="tab" aria-selected="${st.tab===n}" data-tab="${n}" data-k="t${n}">${c[1]}<span class="n">${inCol(a,c[0]).length}</span></button>`).join('')}</div>`;
+const visible=()=>st.done?C:C.slice(0,3);
+function view(a){if(mob.matches)return tabs(a)+`<div class="board" data-sc="b${st.tab}">${column(C[st.tab],a)}</div>`;
+return `<div class="board" data-sc="b">${visible().map(c=>column(c,a)).join('')}</div>${st.done?'':`<div class="dz" data-drop="Done">${ic('Done')}<b>Done</b><span>Drop to close as completed</span></div>`}`}
+
+function panel(){const i=items.find(x=>x.id===st.open),p=$('.panel');p.hidden=!i;if(!i)return;
+const rel=[...(i.by?[[blocked(i)?'Blocked by':'Was blocked by',i.by.join(' #')]]:[]),...items.filter(x=>x.by&&x.by.join('#')===i.id).map(x=>['Blocks',x.repo+' #'+x.num])];
+p.innerHTML=`<div class="ph"><span class="mut">${i.repo} #${i.num}</span><a class="btn icon" target="_blank" rel="noopener" href="https://github.com/JSisques/${i.repo}/${i.status==='PR'?'pull':'issues'}/${i.num}" aria-label="Open on GitHub">${ic('ext')}</a><button class="btn icon" data-close data-k="close" aria-label="Close panel">${ic('x')}</button></div>
+<div class="pb" data-sc="panel${i.id}"><h2>${esc(i.title)}</h2>${i.status==='PR'?'<p class="mut">This pull request closes no issue. GitHub gives a status only to issues, so it leaves the board when it is merged or closed.</p>':`<label class="fld">Status<select class="ctl" data-move="${i.id}" data-k="p${i.id}">${opts(i)}</select></label>`}
+<section><h3>Description</h3><p class="${i.d?'':'mut'}" style="white-space:pre-line">${i.d?esc(i.d):'No description'}</p></section>
+${i.pr?`<section><h3>Pull requests</h3><ul class="rows"><li>${ic('pr')}<span>${i.repo} #${i.pr[0]}<br><span class="mut">${i.pr[1][0].toUpperCase()+i.pr[1].slice(1)}, closes this issue</span></span></li></ul></section>`:''}
+${rel.length?`<section><h3>Relations</h3><ul class="rows">${rel.map(r=>`<li class="${r[0]==='Blocked by'?'wrn':''}">${ic('block')}<span>${r[0]} ${r[1]}</span></li>`).join('')}</ul></section>`:''}
+<section><h3>Comments</h3><div class="cm">${(i.c||[]).map(c=>`<div><b>${c[0]}</b> <span class="mut">${c[1]}${c[0]==='JSisques'?'':' · written by an AI'}</span><p>${esc(c[2])}</p></div>`).join('')||'<p class="mut">No comments yet</p>'}<form data-comment class="fld"><label class="sr" for="cmt">New comment</label><textarea id="cmt" class="ctl" rows="3" placeholder="Write a comment"></textarea><button class="btn out" style="justify-self:end">Comment</button></form></div></section></div>
+<div class="pf"><button class="btn out" data-na="Editing">Edit</button>${i.status==='PR'?'':i.status==='Done'?'':`<button class="btn out" data-done="${i.id}">Close as completed</button>`}</div>`}
+// The panel lies over the board when beside it the columns would be under about 240px.
+const layout=()=>document.body.classList.toggle('over-panel',!!st.open&&!mob.matches&&innerWidth<(st.done?1188:940));
+const sc={};
+function render(focus){const k=focus||document.activeElement?.dataset?.k;document.querySelectorAll('[data-sc]').forEach(e=>{if(e.offsetParent)sc[e.dataset.sc]=[e.scrollTop,e.scrollLeft]});
+const a=shown(),m=$('main');
+m.innerHTML=st.load?`<div class="board" role="status" aria-label="Loading the board">${visible().map(c=>`<section class="${c[0]==='backlog'?'rail':'col'}">${head(c,'')}<div class="cards"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></section>`).join('')}</div>`:a.length?view(a):`<div class="empty"><b>No issues match these filters</b><span>Try another search, or clear the filters.</span><button class="btn out" data-clear>Clear filters</button></div>`;
+panel();document.body.classList.toggle('has-panel',!!st.open);document.body.classList.toggle('has-done',st.done);layout();
+const n=(st.repo?1:0)+(st.type?1:0)+(st.blocked?1:0);$('.count').textContent=`${a.length} of ${items.length} items`;$('.fn').textContent=n?`Filters (${n})`:'Filters';$('.clr').hidden=!n&&!st.q;
+$('.donet').textContent=`${st.done?'Hide':'Show'} done (${inCol(a,'done').length})`;$('.donet').setAttribute('aria-expanded',st.done);
+document.querySelectorAll('[data-sc]').forEach(e=>{const p=sc[e.dataset.sc]||[0,0];e.scrollTop=p[0];e.scrollLeft=p[1]});
+if(k)document.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({preventScroll:true})}
+// Preview only: fill In progress and In review to judge how the board scales.
+const BUSY={'In progress':['scaffold#94','scaffold#95','atalaya#2','atalaya#10','ui-kit#15','ui-kit#16','ui-kit#17','scaffold#90'],'In review':['atalaya#3','atalaya#4','atalaya#5','atalaya#6','ui-kit#18','ui-kit#19','scaffold#89','scaffold#88']};
+let calm=[];
+function busy(on){if(on)calm=Object.entries(BUSY).flatMap(([to,ids])=>ids.map(id=>{const i=items.find(x=>x.id===id),was=i.status;i.status=to;return[i,was]}));else calm.forEach(([i,was])=>i.status=was);render()}
+let tt;function toast(title,desc,variant='',undo){const t=$('.toast');t.className='toast '+variant;t.setAttribute('role',variant==='destructive'?'alert':'status');t.hidden=false;t.innerHTML=`<div class="tx"><b>${esc(title)}</b>${desc?`<span>${esc(desc)}</span>`:''}${undo?'<button class="btn out" data-undo>Undo</button>':''}</div><button class="btn icon" data-dismiss aria-label="Close notification">${ic('x')}</button>`;t.undo=undo;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,8000)}
+function move(id,to){const i=items.find(x=>x.id===id),was=i.status;if(!i||was==='PR'||was===to)return;const ref=`${i.repo} #${i.num}`;
+if($('#rej').checked){$('#rej').checked=false;render();toast('GitHub did not accept the change',`${ref} stays in ${was||'Backlog'}.`,'destructive');return}
+i.status=to||null;render();toast(to==='Done'?'Closed as completed':`Moved to ${to||'No status'}`,ref,'success',()=>{i.status=was;render()})}
+// Sample result: the first sync brings one change made in GitHub; the next ones bring none.
+function sync(b){if(b.getAttribute('aria-busy')==='true')return;const l=$('.sync'),was=l.innerHTML;b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true');l.textContent='Syncing…';
+setTimeout(()=>{b.removeAttribute('aria-busy');b.removeAttribute('aria-disabled');if($('#sf').checked){$('#sf').checked=false;l.innerHTML=was;toast('GitHub did not answer',`The board shows what it had ${l.lastChild.textContent}.`,'destructive');return}
+l.innerHTML='<span class="long">Synced </span>just now';const i=items.find(x=>x.id==='ui-kit#15');if(i.status==='Todo'){i.status='In progress';i.when='now';render();toast('1 change from GitHub','ui-kit #15 moved to In progress','success')}else toast('Already up to date')},1500)}
+function shut(){const id=st.open;st.open=null;render('o'+id)}
+document.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;
+if(d.open){st.open=d.open;render('close')}else if('close' in d)shut();else if(d.tab){st.tab=+d.tab;render()}else if(d.done)move(d.done,'Done');
+else if('undo' in d){$('.toast').undo();$('.toast').hidden=true}else if('dismiss' in d){$('.toast').hidden=true}else if('clear' in d){Object.assign(st,{q:'',repo:'',type:'',blocked:false});$('#q').value='';$('#fr').value='';$('#ft').value='';$('#fb').checked=false;render()}
+else if('donet' in d){st.done=!st.done;render();if(st.done)$('.board').scrollLeft=1e4}else if('ftog' in d)t.setAttribute('aria-expanded',$('.fil').classList.toggle('open'));
+else if('later' in d){$('.rem').hidden=true;$('#q').focus()}else if('sync' in d)sync(t);else if('new' in d)$('dialog').showModal();else if('cancel' in d)$('dialog').close();else if(d.na){e.preventDefault();toast(`${d.na} is not designed yet`)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.move)move(t.dataset.move,t.value);else if(t.id==='fr'){st.repo=t.value;render()}else if(t.id==='ft'){st.type=t.value;render()}else if(t.id==='fb'){st.blocked=t.checked;render()}else if(t.id==='busy')busy(t.checked);else if(t.id==='ld'){st.load=t.checked;render()}});
+$('#q').addEventListener('input',e=>{st.q=e.target.value;render()});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.dataset.comment!==undefined){const v=$('#cmt').value.trim();if(!v)return;const i=items.find(x=>x.id===st.open);(i.c??=[]).push(['JSisques','now',v]);render()}
+else{const f=new FormData(e.target),repo=f.get('repo'),num=Math.max(...items.filter(i=>i.repo===repo).map(i=>i.num))+1;items.unshift({repo,num,title:f.get('title'),d:f.get('d'),status:'Backlog',type:f.get('type'),id:repo+'#'+num,when:'now'});$('dialog').close();e.target.reset();render();toast('Issue created',`${repo} #${num} is in Backlog`,'success')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&st.open&&!$('dialog').open)shut()});
+let dg;document.addEventListener('dragstart',e=>{const c=e.target.closest?.('.card');if(!c)return;dg=c.dataset.id;e.dataTransfer.setData('text/plain',dg);c.classList.add('drag');setTimeout(()=>dg&&document.body.classList.add('dragging'))});
+const dz=e=>e.target.closest?.('[data-drop]'),clr=()=>document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));
+const end=()=>{dg=null;clr();document.body.classList.remove('dragging');document.querySelector('.drag')?.classList.remove('drag')};
+document.addEventListener('dragover',e=>{clr();const z=dz(e);if(z&&dg){e.preventDefault();z.classList.add('over')}});
+// The drop renders the board again, so the dragged card may be gone before dragend.
+document.addEventListener('drop',e=>{const z=dz(e),id=dg;if(z&&id){e.preventDefault();end();const i=items.find(x=>x.id===id);if(C.find(c=>c[0]===colOf(i))[2]!==z.dataset.drop)move(id,z.dataset.drop)}});
+document.addEventListener('dragend',end);
+addEventListener('resize',layout);
+mob.addEventListener('change',()=>render());render();
+</script></body></html>

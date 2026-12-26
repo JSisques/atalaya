@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atalaya: Settings</title>
+<script>
+// The theme goes from one artboard to another in the address. The application uses the theme module of react-kit.
+let theme=new URLSearchParams(location.search).get('theme')||'light';
+const dark=matchMedia('(prefers-color-scheme: dark)');
+function setTheme(t){theme=t;document.documentElement.classList.toggle('dark',t==='dark'||(t==='system'&&dark.matches))}
+const page=u=>u.split('?')[0]+(theme==='light'?'':'?theme='+theme);
+setTheme(theme);dark.addEventListener('change',()=>setTheme(theme));
+document.addEventListener('click',e=>{const a=e.target.closest('a[href*=".html"]');if(a)a.setAttribute('href',page(a.getAttribute('href')))},true);
+</script>
+<style>
+/* Tokens of @jsisques/ui-kit, src/theme.css */
+:root {
+  color-scheme: light;
+  --radius: 0.5rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.955 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted-foreground: oklch(0.5 0 0);
+  --accent: oklch(0.955 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.55 0.22 27);
+  --destructive-foreground: oklch(0.985 0 0);
+  --success: oklch(0.52 0.13 150);
+  --success-foreground: oklch(0.985 0 0);
+  --warning: oklch(0.53 0.12 65);
+  --warning-foreground: oklch(0.985 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.63 0 0);
+  --ring: oklch(0.55 0 0);
+}
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22);
+  --destructive-foreground: oklch(0.145 0 0);
+  --success: oklch(0.72 0.17 150);
+  --success-foreground: oklch(0.145 0 0);
+  --warning: oklch(0.8 0.15 80);
+  --warning-foreground: oklch(0.145 0 0);
+  --border: oklch(0.3 0 0);
+  --input: oklch(0.55 0 0);
+  --ring: oklch(0.65 0 0);
+}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--background);color:var(--foreground);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}svg{width:16px;height:16px;flex:none}
+:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mut{color:var(--muted-foreground)}.wrn{color:var(--warning)}
+.btn{color:inherit;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 16px;border-radius:calc(var(--radius)*.75);border:1px solid transparent;background:none;font-weight:500;white-space:nowrap;transition:background-color .15s}
+.btn:hover{background:var(--accent)}.btn.pri{background:var(--primary);color:var(--primary-foreground)}.btn.pri:hover{background:color-mix(in oklab,var(--primary) 90%,transparent)}
+.btn.out{border-color:var(--input);background:var(--background)}.btn.out:hover{background:var(--accent)}.btn.icon{width:36px;padding:0}
+.ctl{height:36px;width:100%;min-width:0;border:1px solid var(--input);border-radius:calc(var(--radius)*.75);background:var(--background);padding:0 12px}
+textarea.ctl{height:auto;padding:8px 12px;resize:vertical}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-size:16px!important;background-position:right 8px center!important;padding-right:30px!important}
+option{background:var(--popover);color:var(--popover-foreground)}
+/* Shell */
+.top{display:flex;align-items:center;gap:20px;padding:10px 24px;border-bottom:1px solid var(--border);flex:none}
+.brand{font-size:16px;font-weight:650}.nav{display:flex;gap:2px;flex:1}
+.nav a{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:calc(var(--radius)*.75);text-decoration:none;color:var(--muted-foreground);font-weight:500}
+.nav a:hover{background:var(--accent)}.nav a[aria-current]{color:var(--foreground);background:var(--secondary)}.nav svg{display:none}
+.sync{font-size:13px;color:var(--muted-foreground);margin-right:-8px}.syn{position:relative}.bl{display:inline-flex;align-items:center;gap:8px}.spn{position:absolute;inset:0;display:none;align-items:center;justify-content:center}.syn[aria-busy=true]{opacity:.5;cursor:default}.syn[aria-busy=true] .bl{opacity:0}.syn[aria-busy=true] .spn{display:flex}.spn svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+input[type=checkbox]{appearance:none;flex:none;margin:0;width:16px;height:16px;border:1px solid var(--input);border-radius:calc(var(--radius)*.5);background:var(--background) center/12px no-repeat}
+input[type=checkbox]:checked{border-color:var(--primary);background-color:var(--primary);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='oklch(0.985 0 0)' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")}
+.dark input[type=checkbox]:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='oklch(0.205 0 0)' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")}
+.pv{position:relative;font-size:13px;border:1px dashed var(--input);border-radius:var(--radius);padding:6px 10px}.pv div{position:absolute;right:0;top:calc(100% + 4px);z-index:20;width:240px;background:var(--popover);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px}.pv label{display:flex;gap:8px;padding:4px 0}
+dialog{border:1px solid var(--border);border-radius:calc(var(--radius)*1.5);background:var(--popover);color:var(--popover-foreground);padding:24px;width:calc(100% - 32px);max-width:512px;box-shadow:0 10px 30px rgb(0 0 0/.2)}dialog::backdrop{background:rgb(0 0 0/.5)}
+dialog form{display:grid;gap:16px}dialog h2{font-size:18px}.acts{display:flex;justify-content:flex-end;gap:8px}
+.toast{position:fixed;right:12px;bottom:12px;width:calc(100% - 24px);max-width:384px;z-index:30;display:flex;align-items:flex-start;gap:12px;padding:16px;background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 10px 15px -3px rgb(0 0 0/.1),0 4px 6px -4px rgb(0 0 0/.1)}.toast.success{border-left:4px solid var(--success)}.toast.destructive{border-left:4px solid var(--destructive)}
+.tx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;overflow-wrap:anywhere}.tx b{font-weight:600}.tx span{color:var(--muted-foreground)}.tx .btn{margin-top:4px;min-height:32px;padding:0 12px}.toast>.btn{margin:-8px -8px 0 0}
+.badge{display:inline-flex;align-items:center;height:20px;padding:0 8px;border:1px solid transparent;border-radius:calc(var(--radius)*.75);font-size:12px;font-weight:500;white-space:nowrap;background:var(--secondary);color:var(--secondary-foreground)}
+.al{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--card-foreground)}.al b{font-weight:500}.al p{color:var(--muted-foreground)}.al.warning{border-color:var(--warning)}.al.warning b{color:var(--warning)}.al.destructive{border-color:var(--destructive)}.al.destructive b{color:var(--destructive)}
+.btn:disabled,.btn[aria-disabled=true]{opacity:.5;cursor:default;pointer-events:none}
+.load{position:relative}.load[aria-busy=true] .bl{opacity:0}.load[aria-busy=true] .spn{display:flex}
+main{flex:1;min-height:0;overflow:auto;padding:16px 24px 80px}
+h1{font-size:18px;font-weight:650}h2{font-size:16px;font-weight:600;outline-offset:4px}h3{font-size:14px;font-weight:600}a{color:inherit;text-underline-offset:3px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px}.pv{margin-left:auto}.pv div{width:260px}.pv hr{border:0;border-top:1px solid var(--border);margin:4px 0}
+.set{display:grid;grid-template-columns:200px minmax(0,1fr);gap:32px;align-items:start}
+.sn{display:flex;flex-direction:column;gap:2px}.sn a{display:flex;align-items:center;min-height:36px;padding:0 12px;border-radius:calc(var(--radius)*.75);text-decoration:none;font-weight:500;color:var(--muted-foreground)}.sn a:hover{background:var(--accent)}.sn a[aria-current]{background:var(--secondary);color:var(--foreground)}
+section.sec{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.sub{color:var(--muted-foreground);max-width:75ch}
+.ext{display:inline-flex;align-items:center;gap:4px}.ext svg{width:14px;height:14px}
+.tools{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;border-bottom:1px solid var(--border)}.tools .srch{width:280px;margin-bottom:8px;margin-left:auto}
+fieldset{border:0;margin:0;padding:0;min-width:0}.fl{display:flex;gap:4px}.fl label{position:relative;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-bottom:2px solid transparent;font-weight:500;color:var(--muted-foreground);cursor:pointer}.fl label:hover{color:var(--foreground)}.fl label:has(:checked){color:var(--foreground);border-color:var(--primary)}.fl label:has(:focus-visible){outline:2px solid var(--ring);outline-offset:-2px}.fl input{position:absolute;opacity:0;pointer-events:none}.fl span{font-weight:400;font-variant-numeric:tabular-nums}
+.dt{width:100%;border-collapse:collapse;table-layout:fixed}.dt th,.dt td{text-align:left;vertical-align:middle;padding:10px 8px}.dt thead th{height:36px;padding-block:0;font-weight:500;border-bottom:1px solid var(--border)}.dt tbody tr{border-bottom:1px solid var(--border)}.dt tbody th{font-weight:500;overflow-wrap:anywhere}
+.c-n{width:34%}.c-l{width:14%}.c-a{width:140px}td.act{text-align:right}.dt th .badge{margin-left:8px}.dt .btn{min-height:32px;padding:0 12px}
+.st{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.st>span{display:flex;align-items:center;gap:6px}.st svg{width:14px;height:14px}.ok{color:var(--success)}.bad{color:var(--destructive)}
+progress{appearance:none;width:100%;max-width:240px;height:6px;border:0;border-radius:3px;overflow:hidden;background:var(--secondary);color:var(--primary)}progress::-webkit-progress-bar{background:var(--secondary)}progress::-webkit-progress-value{background:var(--primary)}progress::-moz-progress-bar{background:var(--primary)}
+.pages{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}.pages ul{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}.pages ul .btn{min-width:36px;padding:0 8px}.pages li.gap{display:flex;width:36px;align-items:center;justify-content:center;color:var(--muted-foreground)}
+.empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:32px 16px;text-align:center}.empty b{font-weight:500}.empty span{color:var(--muted-foreground)}
+.sk{height:40px;border-radius:calc(var(--radius)*.75);background:color-mix(in oklab,var(--foreground) 10%,transparent);animation:pu 2s cubic-bezier(.4,0,.6,1) infinite}@keyframes pu{50%{opacity:.5}}
+.fld{display:grid;gap:6px;font-weight:500}.fld .ctl{font-weight:400}.field{max-width:640px}.row{display:flex;flex-wrap:wrap;gap:8px}.copy{display:flex;gap:8px}.copy .ctl{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.said{min-height:20px;font-size:13px;color:var(--muted-foreground)}
+textarea.ctl{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto}
+.ed{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start}.tl{display:flex;flex-direction:column;gap:2px}.tl .btn{justify-content:flex-start;width:100%;white-space:normal;text-align:left}.tl .btn[aria-current]{background:var(--secondary)}.tl li+li{margin-top:2px}.ed form{display:grid;gap:16px;min-width:0}
+.own{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));column-gap:24px}.own li{border-bottom:1px solid var(--border)}.own a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;font-weight:500}
+.acts{flex-wrap:wrap}dialog form{grid-template-columns:minmax(0,1fr)}#rows{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.block{display:grid;gap:12px;padding-top:16px;border-top:1px solid var(--border)}
+@media(max-width:767px){
+.btn{min-height:44px}.btn.icon{width:44px}
+.top{padding:8px 16px;gap:8px}.brand{margin-right:auto}.sync .long,.syn .lb{display:none}.sync{margin-right:0}.syn{width:44px;padding:0}
+.nav{position:fixed;bottom:0;left:0;right:0;background:var(--background);border-top:1px solid var(--border);padding:4px 8px calc(4px + env(safe-area-inset-bottom));z-index:4}
+.nav a{flex:1;flex-direction:column;gap:2px;font-size:12px;padding:6px 0;background:none!important}.nav svg{display:block;width:20px;height:20px}body{padding-bottom:60px}
+.ctl{min-height:44px;font-size:16px}textarea.ctl{font-size:13px}.dt .btn,.tx .btn,.sn a{min-height:44px}
+main{padding:12px 16px 24px}.toast{bottom:72px}.pv{margin-left:auto}.pv label{min-height:44px;align-items:center}
+.set{grid-template-columns:minmax(0,1fr);gap:16px}.sn{display:grid;grid-template-columns:1fr 1fr;gap:4px;border-bottom:1px solid var(--border);padding-bottom:8px}
+.tools{gap:8px}.tools .srch{width:100%;margin-left:0}.fl{width:100%}.fl label{flex:1 0 auto;justify-content:center}
+.dt,.dt tbody{display:block}.dt thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.dt tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:12px 0}.dt tbody tr>*{display:block;padding:0;width:auto}.dt tbody th,.dt tbody td.status{grid-column:1/-1}
+.dt td.push{align-self:center;color:var(--muted-foreground);font-size:13px}.dt td.push::before{content:"Last push "}
+.pages ul{order:-1;flex-basis:100%;gap:2px}.pages ul .btn{min-width:40px}.pages li.gap{width:24px}
+.ed{grid-template-columns:minmax(0,1fr)}.own a{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header class="top"><span class="brand">Atalaya</span><nav class="nav" aria-label="Main"><a href="03-focus.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z"/></svg>Board</a><a href="04-projects.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3z"/></svg>Projects</a><a href="05-metrics.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Metrics</a><a href="06-settings.html" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Settings</a></nav><span class="sync" role="status"><span class="long">Synced </span>2 min ago</span><button class="btn out syn" data-sync aria-label="Sync with GitHub"><span class="bl"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14-4.5L3 9M3 4v5h5M4 13a8 8 0 0 0 14 4.5l3-2.5M21 20v-5h-5"/></svg><span class="lb">Sync</span></span><span class="spn"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v4" opacity="0.125" transform="rotate(0 12 12)"/><path d="M12 3v4" opacity="0.25" transform="rotate(45 12 12)"/><path d="M12 3v4" opacity="0.375" transform="rotate(90 12 12)"/><path d="M12 3v4" opacity="0.5" transform="rotate(135 12 12)"/><path d="M12 3v4" opacity="0.625" transform="rotate(180 12 12)"/><path d="M12 3v4" opacity="0.75" transform="rotate(225 12 12)"/><path d="M12 3v4" opacity="0.875" transform="rotate(270 12 12)"/><path d="M12 3v4" opacity="1" transform="rotate(315 12 12)"/></svg></span></button></header>
+<main>
+<div class="bar"><h1>Settings</h1><details class="pv"><summary style="display:list-item;padding:0">Design preview</summary><div>
+<label><input type="radio" name="sc" value="" checked>Repositories: normal</label><label><input type="radio" name="sc" value="first">First visit</label><label><input type="radio" name="sc" value="waiting">Import waiting for GitHub</label><label><input type="radio" name="sc" value="failed">Import failed</label><label><input type="radio" name="sc" value="off">The App is not connected</label><hr>
+<label><input type="checkbox" id="rej">GitHub rejects the save</label><label><input type="checkbox" id="ld">Loading</label></div></details></div>
+<div class="set"><nav class="sn" aria-label="Settings sections"><a href="#repositories">Repositories</a><a href="#templates">Issue templates</a><a href="#mcp">MCP</a><a href="#appearance">Appearance</a><a href="#account">Account</a></nav><div id="out"></div></div>
+</main>
+<dialog role="alertdialog" aria-labelledby="at" aria-describedby="ax"><form method="dialog"><h2 id="at"></h2><p id="ax" class="mut"></p><div class="acts"><button class="btn out" value="" id="ano" autofocus></button><button class="btn pri" value="yes" id="ayes"></button></div></form></dialog>
+<div class="toast" role="status" hidden></div>
+<script>
+// The public repositories of the account, newest push first: [name, last push, fork].
+const REPOS=[["ui-kit","2026-12-26",0],["nestjs-kit","2026-12-26",0],["scaffold","2026-12-26",0],["react-kit","2026-12-26",0],["eslint-config","2026-12-26",0],["ddd-kit","2026-12-25",0],["portfolio","2026-12-24",0],["atalaya","2026-12-23",0],["homelab","2026-12-22",0],["balto","2026-12-17",0],["agent-radar","2026-12-14",0],["opencode-grok-build","2026-12-11",0],["skills","2026-12-09",0],["origo","2026-12-02",0],["JSisques","2026-12-01",0],["toolbox","2026-12-01",0],["claqueta","2026-11-30",0],["home-automation","2026-11-29",0],["house-radar","2026-11-26",0],["gpu-pulse","2026-11-26",0],["gardenia","2026-11-23",0],["shitaku","2026-11-19",0],["hexapod","2026-09-30",0],["spring-boot-tutorial-for-beginners","2026-09-30",0],["software-engineering-templates","2026-09-29",0],["spring-guides","2026-09-23",0],["redline","2026-08-29",0],["blog","2026-08-21",0],["macos-setup","2026-08-18",0],["links","2026-08-17",0],["design-system","2026-08-13",0],["portfolio-web","2026-08-13",0],["system-design-primer","2026-08-12",1],["magicui","2026-08-12",1],["homelab-infra","2026-07-11",0],["kubernetes","2025-08-04",0],["gibobs-technical-test","2025-07-25",1],["next-digital-technical-test","2025-07-03",0],["bizaway-tech-challenge","2025-06-24",0],["eventify-nestjs","2025-06-15",0],["nestjs-hexagonal-architecture-template","2025-06-08",0],["hexagonal-architecture","2025-06-08",0],["proyecto-arquitectura","2025-05-31",0],["dokploy","2025-05-28",1],["jsisques-web","2025-05-16",0],["prompt-hub","2025-05-11",0],["modelcontextprotocol","2025-05-08",1],["servers","2025-05-08",1],["creative-excuses","2025-05-07",0],["guia-entrevistas-de-programacion","2025-05-05",1],["cursor-config","2025-04-30",0],["leetcode","2025-04-21",0],["front-end-interview-handbook","2025-04-20",1],["angry-beard-bot","2025-04-19",0],["ai-agents-for-beginners","2025-04-14",1],["tech-interview-handbook","2025-03-26",1],["jsisques-ui-kit","2025-03-21",0],["spinai","2025-03-18",1],["koda","2025-03-11",0],["kibohive","2025-02-22",0],["squirrel","2025-01-19",0],["password-gen-pro","2024-11-10",0],["artifycam","2024-11-02",0],["AetherMind","2024-10-20",0],["firefly-server","2024-10-18",0],["Prueba-Tecnica-Divain","2024-10-02",0],["minecraft-server","2024-09-05",0],["prometheus-server","2024-08-07",0],["nextcloud-server","2024-08-06",0],["jenkins-agent","2024-08-02",0],["jenkins-server","2024-08-02",0],["gitea-server","2024-08-01",0],["portainer-agent","2024-08-01",0],["nginx-server","2024-08-01",0],["docker-registry-server","2024-08-01",0],["proxy-server","2024-08-01",0],["portainer-server","2024-07-29",0],["purity-ui-dashboard","2024-07-25",1],["pihole-server","2024-07-18",0],["sonarqube-server","2024-07-13",0],["prometheus-node-exporter","2024-07-13",0],["grafana-server","2024-07-11",0],["GeekyHub","2024-06-07",0],["Compiladores-Y-Lenguajes-Formales","2024-06-03",0],["react-portfolio-template","2024-05-30",1],["medical-imaging-datasets","2024-05-18",1],["Deep-Learning-Generativo","2024-03-04",0],["Administracion-De-Sistemas","2024-03-04",0],["Grandes-Volumenes-De-Datos","2024-03-04",0],["Math-For-Deep-Learning","2024-02-27",0],["Python-Deep-Learning","2024-02-08",0],["GVD-Actividad-04","2024-02-06",0],["GVD-Actividad-02","2024-02-06",0],["GVD-Actividad-01","2024-02-06",0],["GVD-Actividad-03","2024-01-22",0],["klipper-macros","2024-01-20",1],["IA-LSTM-Stock-Predictor","2023-12-27",0],["AS-Actividad-01","2023-12-14",0],["mapa","2023-10-17",1],["PCII","2023-06-19",0],["touch-mapper","2023-04-02",1],["Basic-Photo-Organizer","2023-02-27",0],["Alexa-Computer-Assistant","2022-11-14",0],["Retos-De-Programacion","2022-08-15",0],["IP-Detective","2022-08-08",0],["React-Website","2022-08-04",0],["RecipeMe-Backend","2022-06-10",0],["RecipeMe-Client","2022-06-10",0],["Kratos","2022-05-26",0],["mandoline-py","2022-05-11",1],["PEL-Practica-Final","2022-01-12",0],["Gestor-Recetas","2021-12-27",0],["Birthday-Paradox","2021-12-10",0],["Node-Example-Project","2021-12-09",0],["Shooter","2021-12-07",0],["SFPTE","2021-12-02",0],["PEL-Recursividad","2021-11-26",0],["Kratos-Server","2021-11-25",0],["Udemy-Master-Javascript","2021-11-23",0],["Udemy-Swift","2021-11-15",0],["Udemy-IOS-y-Swift","2021-11-15",0],["Pokemon-Simulator","2021-11-13",0],["Pokemon-Simulator-Sprite-Downloader","2021-11-13",0],["keep-a-changelog","2021-11-05",1],["PEL-Taller-Vectores","2021-11-03",0],["PEL-Biblioteca","2021-11-01",0],["PEL-Vectores-Juegos","2021-10-29",0],["Pylogger","2021-10-20",0],["Best-README-Template","2021-10-15",1],["Udemy-Alexa-Skills","2021-10-13",0],["Web-Tools","2021-10-13",0],["Swift-UI-Tutorial","2021-08-24",0],["Curso-Kotlin","2021-08-22",0],["internet-monitoring","2021-06-24",1],["Garden.ia","2021-06-16",0],["Atmega328P-Persiana-Veneciana","2021-06-01",0],["Atmega328P-Actividad-LDR","2021-05-23",0],["Atmega328P-Controlador-Servo","2021-05-21",0],["Proyecto-Ingenieria-2021","2021-05-20",0],["Tensorflow-Clasificacion-Flores","2021-05-17",0],["Game-Of-Life","2021-05-17",0],["Tensorflow-Pix2Pix","2021-05-17",0],["Keras-Perros-Gatos","2021-05-11",0],["Keras-Handwritten-Digits","2021-05-10",0],["Keras-Clasificacion-Circular","2021-05-07",0],["Keras-Fashion-Predict","2021-05-06",0],["OpenCV-Detector-Pajaros","2021-05-05",0],["OpenCV-Pizarra-Virtual","2021-05-05",0],["OpenCV-MediaPipe-Seguidor-del-dedo-indice","2021-05-04",0],["Atmega328P-LDR","2021-05-04",0],["Atmega328P-Interrupciones","2021-04-23",0],["Atmega328P-ASCII-Serial","2021-04-23",0],["Atmega328P-Intermitencia-Acelerada","2021-04-15",0],["Atmega328P-Luces-Audi","2021-03-26",0],["Atmega328P-Coche-Fantastico","2021-03-25",0],["Flutter-Animations","2021-02-08",0],["Flutter-Clon-Instagram","2021-02-07",0],["Flutter-Clon-Netflix","2021-02-06",0],["Flutter-Country-App","2021-02-05",0],["Flutter-example","2021-02-04",0],["Flutter-Login-Example","2021-02-04",0],["MusicBot","2020-12-08",0],["OpenCV","2020-11-09",0],["Morsino","2020-06-20",0],["Python-Toolbox","2020-04-03",0],["Platzi-Matematicas","2020-03-31",0],["Udemy-Python-The-Art-Of-Coding","2020-03-22",0],["Twitch-Lector-de-chat","2020-03-21",0],["Udemy-IOS12","2020-03-16",0],["WebScrapingTiempo","2020-02-27",0],["League-of-Legends-API","2020-01-20",0],["Examen-DI-T1","2019-12-11",0],["Photocon","2019-12-09",0],["CChanel","2019-12-07",0],["First-JavaFx","2019-12-07",0],["JFX-Login","2019-12-07",0],["Drunked-LED","2019-10-27",0],["BasicJavaFX","2019-10-18",1],["DI-JFX1","2019-10-16",0],["Morse-translator","2019-09-23",0],["Web","2019-06-24",0],["Hospital-Simulado","2019-06-13",0],["TablaWB","2019-04-24",0],["Proyecto-Final","2019-03-29",0],["Guess-the-number","2019-02-13",0],["Caja-De-Herramientas","2019-02-07",0],["Hanged","2018-12-19",0]];
+// The six the owner activated; everything else is pending. The import states are made up for the design.
+const ACTIVE=['atalaya','ui-kit','react-kit','nestjs-kit','ddd-kit','scaffold'];
+// Public repositories that have their own issue templates.
+const OWN=['ui-kit','react-kit','nestjs-kit','ddd-kit','scaffold','agent-radar','skills','house-radar','shitaku'];
+const MCP='https://atalaya.example/mcp',TOKEN='atl_EXAMPLE_not_a_real_token';
+const STARTERS=[['Bug report','bug_report.yml',`name: Bug report
+description: Something does not work as it should
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happens
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+  - type: input
+    id: version
+    attributes:
+      label: Version
+`],['Feature request','feature_request.yml',`name: Feature request
+description: Something new or better
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+`]];
+const $=q=>document.querySelector(q),$$=q=>document.querySelectorAll(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const svg=p=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const I={ext:svg('<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>'),x:svg('<path d="M18 6 6 18M6 6l12 12"/>'),ok:svg('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'),wait:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),bad:svg('<path d="M12 3 2 20h20zM12 10v4M12 17h.01"/>')};
+const link=(href,text)=>`<a class="ext" href="${href}" target="_blank" rel="noopener">${text}${I.ext}</a>`;
+const SECTIONS=['repositories','templates','mcp','appearance','account'];
+const hash=()=>SECTIONS.includes(location.hash.slice(1))?location.hash.slice(1):'repositories';
+const st={sec:hash(),scene:'',load:false,q:'',filter:'all',page:1,order:[],
+ created:false,tpl:0,templates:[],draft:null,failed:'',token:null};
+
+function toast(title,text,variant=''){const t=$('.toast');t.className='toast '+variant;t.hidden=false;t.innerHTML=`<div class="tx"><b>${esc(title)}</b>${text?`<span>${esc(text)}</span>`:''}</div><button class="btn icon" data-dismiss aria-label="Close notification">${I.x}</button>`;clearTimeout(t.timer);t.timer=setTimeout(()=>t.hidden=true,8000)}
+// The AlertDialog: no cross, Escape cancels, and the focus goes back to what opened it.
+function ask({title,text,no='Cancel',yes,run}){const d=$('dialog'),from=document.activeElement?.dataset?.k;$('#at').textContent=title;$('#ax').textContent=text;$('#ano').textContent=no;$('#ayes').textContent=yes;d.returnValue='';
+d.onclose=()=>{if(from)$(`[data-k="${CSS.escape(from)}"]`)?.focus();if(d.returnValue==='yes')run()};d.showModal()}
+
+/* Repositories */
+let R=new Map();
+function reset(){R.forEach(r=>clearInterval(r.timer));
+R=new Map(REPOS.map(([name,push,fork])=>[name,{name,push,fork,active:st.scene!=='first'&&ACTIVE.includes(name),status:'ok'}]));
+if(st.scene==='waiting')R.get('scaffold').status='waiting';
+if(st.scene==='failed')R.get('ddd-kit').status='failed';
+list()}
+// Active first. The order holds while a repository is activated, so its row stays where it was pressed.
+function list(){const q=st.q.trim().toLowerCase();
+st.order=[...R.values()].filter(r=>(st.filter==='all'||r.active===(st.filter==='active'))&&r.name.toLowerCase().includes(q)).sort((a,b)=>b.active-a.active).map(r=>r.name);st.page=1}
+function start(r){clearInterval(r.timer);r.active=true;r.status='importing';r.done=0;
+r.timer=setInterval(()=>{r.done+=40;if(r.done>120){clearInterval(r.timer);r.status='ok';toast(`${r.name} is up to date`,'','success')}render()},900);render()}
+const day=d=>new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',...(d.startsWith('2026')?{}:{year:'numeric'}),timeZone:'UTC'});
+function status(r){if(!r.active)return '<span class="mut">Pending</span>';
+if(r.status==='importing')return `<span>Importing issues, ${r.done} of 120</span><progress max="120" value="${r.done}" aria-label="Import of ${esc(r.name)}"></progress>`;
+if(r.status==='waiting')return `<span class="wrn">${I.wait}Waiting for GitHub, continues at 14:20</span>`;
+if(r.status==='failed')return `<span class="bad">${I.bad}Import failed</span><span class="mut">GitHub stopped answering. What was imported is kept.</span><button class="btn out" data-retry="${r.name}" data-k="r${r.name}"${st.scene==='off'?' disabled':''}>Try again</button>`;
+return `<span><span class="ok">${I.ok}</span>Up to date</span>`}
+// The pages with a button, as in Pagination of ui-kit: always 7 places in a long list.
+function pageItems(p,n){const r=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);if(n<=7)return r(1,n);if(p<=4)return [...r(1,5),0,n];if(p>=n-3)return [1,0,...r(n-4,n)];return [1,0,p-1,p,p+1,0,n]}
+function pagination(n){if(n<2)return '';const p=st.page,btn=(to,label,off,k)=>`<button class="btn out" data-page="${to}" data-k="${k}"${off?' aria-disabled="true"':''}>${label}</button>`;
+return `<nav class="pages" aria-label="Pages of repositories">${btn(p-1,'Previous',p===1,'prev')}<span class="sr" role="status">Page ${p} of ${n}</span><ul>${pageItems(p,n).map(i=>i?`<li><button class="btn${i===p?' pri':''}" data-page="${i}" data-k="g${i}" aria-label="Go to page ${i}"${i===p?' aria-current="page"':''}>${i}</button></li>`:'<li class="gap" aria-hidden="true">…</li>').join('')}</ul>${btn(p+1,'Next',p===n,'next')}</nav>`}
+function repoRows(){const pages=Math.ceil(st.order.length/20);st.page=Math.min(st.page,pages||1);const off=st.scene==='off';
+if(!st.order.length)return `<div class="empty"><b>${st.q?`No repository matches “${esc(st.q)}”`:'No repository here'}</b><span>${st.q||st.filter!=='all'?'Try another search or filter.':''}</span><button class="btn out" data-clear data-k="clear">Show all</button></div>`;
+return `<table class="dt" role="table" aria-label="Repositories"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" class="c-n">Repository</th><th role="columnheader" scope="col">Status</th><th role="columnheader" scope="col" class="c-l">Last push</th><th role="columnheader" scope="col" class="c-a"><span class="sr">Action</span></th></tr></thead><tbody role="rowgroup">${st.order.slice((st.page-1)*20,st.page*20).map(n=>{const r=R.get(n);return `<tr role="row"><th role="rowheader" scope="row">${link('https://github.com/JSisques/'+n,esc(n))}${r.fork?'<span class="badge">Fork</span>':''}</th><td role="cell" class="status"><div class="st">${status(r)}</div></td><td role="cell" class="push">${day(r.push)}</td><td role="cell" class="act"><button class="btn out" data-${r.active?'off':'on'}="${n}" data-k="a${n}" aria-label="${r.active?'Deactivate':'Activate'} ${esc(n)}"${off?' disabled':''}>${r.active?'Deactivate':'Activate'}</button></td></tr>`}).join('')}</tbody></table>${pagination(pages)}`}
+function repositories(){const all=[...R.values()],n=all.filter(r=>r.active).length;
+const alert=st.scene==='off'?'<div class="al destructive" role="alert"><b>The Atalaya App is not connected to GitHub</b><p>This is what Atalaya had. You cannot change the list until the App is connected again.</p><button class="btn pri" data-connect data-k="connect">Connect the App again</button></div>':st.scene==='first'&&!n?'<div class="al"><b>Activate your first repositories</b><p>The board and the metrics are empty until you do. Start with the ones you are working on.</p></div>':'';
+return `<p class="sub">Only the repositories you activate are imported. A new one appears as Pending, and nothing of it is imported.</p>${alert}
+<p class="sub">This list is what the GitHub App can see. ${link('https://github.com/settings/installations','Choose what the App can see on GitHub')}</p>
+<div class="tools"><fieldset><legend class="sr">Show</legend><div class="fl">${[['all','All',all.length],['active','Active',n],['pending','Pending',all.length-n]].map(([v,t,c])=>`<label><input type="radio" name="f" value="${v}" data-k="f${v}"${st.filter===v?' checked':''}>${t} <span>${c}</span></label>`).join('')}</div></fieldset><div class="srch"><label class="sr" for="q">Search repositories by name</label><input class="ctl" id="q" data-k="q" type="search" placeholder="Search repositories" value="${esc(st.q)}"></div></div>
+<div id="rows">${repoRows()}</div>`}
+
+/* Issue templates */
+const saved=()=>st.templates[st.tpl];
+// A draft exists only while there is something unsaved.
+const current=()=>st.draft||{file:saved().file,text:saved().text};
+const dirty=()=>!!st.draft;
+function discard(){st.draft=null;st.failed='';if(saved()?.isNew){st.templates.splice(st.tpl,1);st.tpl=0}}
+function guard(run){if(!dirty())return run();ask({title:'Leave without saving?',text:`Your changes to ${current().file||'this template'} will be lost.`,no:'Keep editing',yes:'Discard changes',run:()=>{discard();run()}})}
+function templates(){const own=`<div class="block"><h3>Repositories with their own templates</h3><p class="sub">They do not use the shared ones.</p><ul class="own">${OWN.map(n=>`<li>${link(`https://github.com/JSisques/${n}/tree/main/.github/ISSUE_TEMPLATE`,n)}</li>`).join('')}</ul></div>`;
+if(!st.created)return `<p class="sub">The templates are edited here and saved in the <code>.github</code> repository of your account, for every repository without its own. That repository does not exist yet.</p><div class="row"><a class="btn pri" href="https://github.com/new?name=.github&amp;visibility=public" target="_blank" rel="noopener">Create it on GitHub</a><button class="btn out" data-create data-k="create">Check again</button></div><p class="sub">It has to be public. When it exists, Atalaya adds two templates to start with: Bug report and Feature request.</p>${own}`;
+const t=current();
+return `<p class="sub">Saved in the <code>.github</code> repository of your account, for every repository without its own.</p>
+<div class="ed"><div><ul class="tl" aria-label="Templates">${st.templates.map((x,i)=>`<li><button class="btn" data-tpl="${i}" data-k="t${i}"${i===st.tpl?' aria-current="true"':''}>${esc(x.name)}</button></li>`).join('')}</ul><button class="btn out" data-newtpl data-k="newtpl" style="margin-top:12px">New template</button></div>
+<form id="edit"><label class="fld field">File name<input class="ctl" id="file" data-k="file" value="${esc(t.file)}" required spellcheck="false"></label>
+<label class="fld">Template (YAML)<textarea class="ctl" id="yaml" data-k="yaml" rows="22" spellcheck="false" wrap="off" required>${esc(t.text)}</textarea></label>
+${st.failed?`<div class="al destructive" role="alert"><b>${esc(st.failed)}</b><p>Your text is still here. Change it or save again.</p></div>`:''}
+<div class="row"><button class="btn pri load" id="save" data-k="save"><span class="bl">Save to GitHub</span><span class="spn"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v4" opacity="0.125" transform="rotate(0 12 12)"/><path d="M12 3v4" opacity="0.25" transform="rotate(45 12 12)"/><path d="M12 3v4" opacity="0.375" transform="rotate(90 12 12)"/><path d="M12 3v4" opacity="0.5" transform="rotate(135 12 12)"/><path d="M12 3v4" opacity="0.625" transform="rotate(180 12 12)"/><path d="M12 3v4" opacity="0.75" transform="rotate(225 12 12)"/><path d="M12 3v4" opacity="0.875" transform="rotate(270 12 12)"/><path d="M12 3v4" opacity="1" transform="rotate(315 12 12)"/></svg></span></button><button type="button" class="btn out" data-discard data-k="discard">Discard changes</button></div></form></div>${own}`}
+function buttons(){if($('#save')){$('#save').disabled=!dirty()||!current().file.trim()||!current().text.trim();$('[data-discard]').disabled=!dirty()}}
+function save(){const b=$('#save');if(b.getAttribute('aria-busy'))return;b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true');
+const i=st.tpl,x=st.templates[i],sent={...current()};
+setTimeout(()=>{b.removeAttribute('aria-busy');b.removeAttribute('aria-disabled');
+if(st.templates[i]!==x||!st.draft)return;
+if(st.templates.some((o,n)=>n!==i&&o.file===sent.file.trim()))st.failed='There is already a template with this file name';
+else if($('#rej').checked){$('#rej').checked=false;st.failed='GitHub rejected the save'}
+else{Object.assign(x,{file:sent.file.trim(),text:sent.text,name:sent.text.match(/^name:\s*(.+)$/m)?.[1]||sent.file.trim(),isNew:false});st.failed='';
+// What was typed while saving stays as unsaved.
+if(st.draft.text===sent.text&&st.draft.file===sent.file)st.draft=null;
+toast('Saved to GitHub',`.github/ISSUE_TEMPLATE/${x.file}`,'success')}
+render()},900)}
+
+/* MCP and account */
+const copy=(id,label,value)=>`<div class="fld field"><label for="${id}">${label}</label><div class="copy"><input class="ctl" id="${id}" value="${value}" readonly><button class="btn out" data-copy="${id}" data-k="c${id}" aria-label="Copy ${label.toLowerCase()}">Copy</button></div><span class="said" role="status" id="${id}-said"></span></div>`;
+function mcp(){const t=st.token;
+return `<p class="sub">Connect an AI with this address and one token.</p>${copy('url','Address',MCP)}
+<div class="block"><h3>Token</h3>${!t?'<p class="sub">There is no token yet, so no AI can connect.</p><div><button class="btn pri" data-token data-k="token">Create token</button></div>':t.shown?`<div class="al warning field"><b>Copy it now. It will not be shown again.</b></div>${copy('tok','Token',TOKEN)}`:`<p>Created Dec 26, 2026. Last used: not yet.</p><div><button class="btn out" data-replace data-k="replace">Replace token</button></div>`}</div>
+<div class="block"><p>AIs can read, create, edit, comment, move and close issues without asking. They cannot delete anything.</p><p>GitHub shows their changes as the Atalaya app, not as you.</p></div>`}
+const appearance=()=>`<label class="fld" style="max-width:320px">Theme<select class="ctl" id="theme" data-k="theme">${[['system','Same as the system'],['light','Light'],['dark','Dark']].map(([v,t])=>`<option value="${v}"${v===theme?' selected':''}>${t}</option>`).join('')}</select></label>`;
+const account=()=>`<p>Signed in as <b>JSisques</b> with GitHub.</p><div><a class="btn out" href="07-sign-in.html" data-k="out">Sign out</a></div>`;
+
+const TITLES={repositories:'Repositories',templates:'Issue templates',mcp:'MCP',appearance:'Appearance',account:'Account'};
+const VIEW={repositories,templates,mcp,appearance,account};
+function render(){const k=document.activeElement?.dataset?.k,at=document.activeElement?.selectionStart;
+$('#out').innerHTML=`<section class="sec" aria-labelledby="sh"><h2 id="sh" tabindex="-1">${TITLES[st.sec]}</h2>${st.load?`<div role="status" aria-label="Loading ${TITLES[st.sec].toLowerCase()}" style="display:grid;gap:12px">${'<div class="sk"></div>'.repeat(6)}</div>`:VIEW[st.sec]()}</section>`;
+$$('.sn a').forEach(a=>a.hash==='#'+st.sec?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+buttons();
+if(k){const e=$(`[data-k="${CSS.escape(k)}"]`);e?.focus({preventScroll:true});if(at!=null&&e?.setSelectionRange)e.setSelectionRange(at,at)}}
+
+// Each entry of the history gets its place, so a move can be undone while there are unsaved changes.
+let pos=0,undoing=false;history.replaceState({i:0},'');
+addEventListener('hashchange',()=>{if(history.state===null)history.replaceState({i:pos+1},'');
+if(undoing){undoing=false;return}
+const to=history.state.i,next=hash();
+if(next!==st.sec&&dirty()){const by=to-pos;undoing=true;history.go(-by);guard(()=>history.go(by));return}
+pos=to;if(next===st.sec)return;
+if(st.token)st.token.shown=false;
+st.sec=next;render();$('#sh').focus();$('main').scrollTop=0});
+addEventListener('beforeunload',e=>{if(dirty())e.preventDefault()});
+
+document.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t||t.closest('dialog'))return;const d=t.dataset;
+if(t.tagName==='A'&&dirty()&&t.getAttribute('href').endsWith('.html')){e.preventDefault();guard(()=>location.href=t.href)}
+else if(t.getAttribute('aria-disabled')==='true')e.preventDefault();
+
+else if('dismiss' in d)$('.toast').hidden=true;
+else if('sync' in d){const l=$('.sync');t.setAttribute('aria-busy','true');t.setAttribute('aria-disabled','true');l.textContent='Syncing…';setTimeout(()=>{t.removeAttribute('aria-busy');t.removeAttribute('aria-disabled');l.innerHTML='<span class="long">Synced </span>just now';toast('Already up to date')},1500)}
+else if(d.page){st.page=+d.page;render()}
+else if('clear' in d){st.q='';st.filter='all';list();render();$('#q').focus()}
+else if(d.on)start(R.get(d.on));
+else if(d.retry)start(R.get(d.retry));
+else if(d.off)ask({title:`Stop following ${d.off}?`,text:'It leaves the board and the metrics. What Atalaya already stored is kept, and nothing changes in GitHub.',yes:'Stop following',run:()=>{const r=R.get(d.off);clearInterval(r.timer);r.active=false;r.status='ok';render()}});
+else if('connect' in d){st.scene='';$('[name=sc][value=""]').checked=true;render();toast('The App is connected again','','success');$('#sh').focus()}
+else if('create' in d){st.created=true;st.templates=STARTERS.map(([name,file,text])=>({name,file,text}));render();toast('The .github repository is ready','Two templates were added.','success');$('[data-k="t0"]')?.focus()}
+else if(d.tpl){if(+d.tpl!==st.tpl)guard(()=>{const x=st.templates[+d.tpl]||st.templates[0];st.tpl=st.templates.indexOf(x);st.failed='';render();$(`[data-k="t${st.tpl}"]`).focus()})}
+else if('newtpl' in d)guard(()=>{st.tpl=st.templates.push({name:'New template',file:'',text:'',isNew:true})-1;st.draft={file:'new_template.yml',text:'name: New template\ndescription: \nbody:\n  - type: textarea\n    attributes:\n      label: \n'};st.failed='';render();$('#file').select()});
+else if('discard' in d){discard();render();$(`[data-k="t${st.tpl}"]`).focus()}
+else if('token' in d){st.token={shown:true};render();$('#tok').focus()}
+else if('replace' in d)ask({title:'Replace the token?',text:'The current one stops working at once. Every AI that uses it needs the new one.',yes:'Replace token',run:()=>{st.token={shown:true};render();$('#tok').focus()}});
+else if(d.copy){const i=$('#'+d.copy),say=m=>$(`#${d.copy}-said`).textContent=m,manual=()=>{i.select();say('Could not copy. The text is selected: press Ctrl+C or ⌘C.')};
+navigator.clipboard?navigator.clipboard.writeText(i.value).then(()=>say('Copied'),manual):manual()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.name==='f'){st.filter=t.value;list();render()}
+else if(t.id==='theme')setTheme(t.value);
+else if(t.name==='sc'){st.scene=t.value;st.q='';st.filter='all';reset();if(st.sec!=='repositories')location.hash='repositories';else render()}
+else if(t.id==='ld'){st.load=t.checked;render()}});
+document.addEventListener('input',e=>{const t=e.target;
+if(t.id==='q'){st.q=t.value;list();$('#rows').innerHTML=repoRows()}
+else if(t.id==='file'||t.id==='yaml'){const d={file:$('#file').value,text:$('#yaml').value},s=saved();st.draft=!s.isNew&&d.file===s.file&&d.text===s.text?null:d;buttons()}});
+document.addEventListener('submit',e=>{if(e.target.id==='edit'){e.preventDefault();save()}});
+reset();render();
+</script></body></html>

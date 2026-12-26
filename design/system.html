@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Design system</title><style>:root {
+  color-scheme: light;
+  --radius: 0.5rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.955 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted-foreground: oklch(0.5 0 0);
+  --accent: oklch(0.955 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.55 0.22 27);
+  --destructive-foreground: oklch(0.985 0 0);
+  --success: oklch(0.52 0.13 150);
+  --success-foreground: oklch(0.985 0 0);
+  --warning: oklch(0.53 0.12 65);
+  --warning-foreground: oklch(0.985 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.63 0 0);
+  --ring: oklch(0.55 0 0);
+}
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22);
+  --destructive-foreground: oklch(0.145 0 0);
+  --success: oklch(0.72 0.17 150);
+  --success-foreground: oklch(0.145 0 0);
+  --warning: oklch(0.8 0.15 80);
+  --warning-foreground: oklch(0.145 0 0);
+  --border: oklch(0.3 0 0);
+  --input: oklch(0.55 0 0);
+  --ring: oklch(0.65 0 0);
+}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,sans-serif;display:grid;grid-template-columns:1fr 1fr;min-height:100vh}section{background:var(--background);color:var(--foreground);padding:40px}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:32px 0 12px}p{margin:0;color:var(--muted-foreground)}ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:13px}i{display:block;height:44px;border:1px solid var(--input);border-radius:var(--radius);margin-bottom:4px}.r{display:flex;gap:8px;flex-wrap:wrap}button,input{font:inherit;height:36px;padding:0 16px;border-radius:calc(var(--radius)*.75);border:1px solid transparent;background:var(--background);color:var(--foreground)}button{font-weight:500}:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.b{display:inline-flex;align-items:center;height:20px;padding:0 8px;border:1px solid transparent;border-radius:calc(var(--radius)*.75);font-size:12px;font-weight:500}.primary{background:var(--primary);color:var(--primary-foreground)}.secondary{background:var(--secondary);color:var(--secondary-foreground)}.outline{border-color:var(--input)}.b.success{background:var(--success);color:var(--success-foreground)}.b.warning{background:var(--warning);color:var(--warning-foreground)}.b.destructive{background:var(--destructive);color:var(--destructive-foreground)}.al{border:1px solid var(--border);border-radius:var(--radius);background:var(--card);padding:16px;margin-bottom:8px}.al strong{font-weight:500}.al.success{border-color:var(--success)}.al.success strong{color:var(--success)}.al.warning{border-color:var(--warning)}.al.warning strong{color:var(--warning)}.al.destructive{border-color:var(--destructive)}.al.destructive strong{color:var(--destructive)}.c{border:1px solid var(--border);border-radius:calc(var(--radius)*1.5);background:var(--card);padding:24px;margin-top:16px}</style></head><body><section class=""><h1>ui-kit, light theme</h1><p>Colors, controls and surfaces</p><h2>Colors</h2><ul><li><i style="background:var(--background)"></i>background</li><li><i style="background:var(--foreground)"></i>foreground</li><li><i style="background:var(--card)"></i>card</li><li><i style="background:var(--card-foreground)"></i>card-foreground</li><li><i style="background:var(--popover)"></i>popover</li><li><i style="background:var(--popover-foreground)"></i>popover-foreground</li><li><i style="background:var(--primary)"></i>primary</li><li><i style="background:var(--primary-foreground)"></i>primary-foreground</li><li><i style="background:var(--secondary)"></i>secondary</li><li><i style="background:var(--secondary-foreground)"></i>secondary-foreground</li><li><i style="background:var(--muted-foreground)"></i>muted-foreground</li><li><i style="background:var(--accent)"></i>accent</li><li><i style="background:var(--accent-foreground)"></i>accent-foreground</li><li><i style="background:var(--destructive)"></i>destructive</li><li><i style="background:var(--destructive-foreground)"></i>destructive-foreground</li><li><i style="background:var(--success)"></i>success</li><li><i style="background:var(--success-foreground)"></i>success-foreground</li><li><i style="background:var(--warning)"></i>warning</li><li><i style="background:var(--warning-foreground)"></i>warning-foreground</li><li><i style="background:var(--border)"></i>border</li><li><i style="background:var(--input)"></i>input</li><li><i style="background:var(--ring)"></i>ring</li></ul><h2>Components</h2><div class="r"><button style="background:var(--primary);color:var(--primary-foreground)">Primary</button><button style="background:var(--secondary);color:var(--secondary-foreground)">Secondary</button><button style="border-color:var(--input)">Outline</button><button style="">Ghost</button><button style="background:var(--destructive);color:var(--destructive-foreground)">Destructive</button><input aria-label="Example input" style="border-color:var(--input)" value="Input"></div><div class="c"><strong>Card title</strong><p>Card description, 14px</p></div><h2>Badge</h2><div class="r"><span class="b primary">Primary</span><span class="b secondary">Secondary</span><span class="b outline">Outline</span><span class="b success">Success</span><span class="b warning">Warning</span><span class="b destructive">Destructive</span></div><h2>Alert</h2><div class="al success"><strong>Release published</strong><p>ui-kit v0.2.0 is on GitHub.</p></div><div class="al warning"><strong>Breaking changes</strong><p>The next version of scaffold changes its API.</p></div><div class="al destructive"><strong>GitHub did not answer</strong><p>The board shows what it had 2 min ago.</p></div></section><section class="dark"><h1>ui-kit, dark theme</h1><p>Colors, controls and surfaces</p><h2>Colors</h2><ul><li><i style="background:var(--background)"></i>background</li><li><i style="background:var(--foreground)"></i>foreground</li><li><i style="background:var(--card)"></i>card</li><li><i style="background:var(--card-foreground)"></i>card-foreground</li><li><i style="background:var(--popover)"></i>popover</li><li><i style="background:var(--popover-foreground)"></i>popover-foreground</li><li><i style="background:var(--primary)"></i>primary</li><li><i style="background:var(--primary-foreground)"></i>primary-foreground</li><li><i style="background:var(--secondary)"></i>secondary</li><li><i style="background:var(--secondary-foreground)"></i>secondary-foreground</li><li><i style="background:var(--muted-foreground)"></i>muted-foreground</li><li><i style="background:var(--accent)"></i>accent</li><li><i style="background:var(--accent-foreground)"></i>accent-foreground</li><li><i style="background:var(--destructive)"></i>destructive</li><li><i style="background:var(--destructive-foreground)"></i>destructive-foreground</li><li><i style="background:var(--success)"></i>success</li><li><i style="background:var(--success-foreground)"></i>success-foreground</li><li><i style="background:var(--warning)"></i>warning</li><li><i style="background:var(--warning-foreground)"></i>warning-foreground</li><li><i style="background:var(--border)"></i>border</li><li><i style="background:var(--input)"></i>input</li><li><i style="background:var(--ring)"></i>ring</li></ul><h2>Components</h2><div class="r"><button style="background:var(--primary);color:var(--primary-foreground)">Primary</button><button style="background:var(--secondary);color:var(--secondary-foreground)">Secondary</button><button style="border-color:var(--input)">Outline</button><button style="">Ghost</button><button style="background:var(--destructive);color:var(--destructive-foreground)">Destructive</button><input aria-label="Example input" style="border-color:var(--input)" value="Input"></div><div class="c"><strong>Card title</strong><p>Card description, 14px</p></div><h2>Badge</h2><div class="r"><span class="b primary">Primary</span><span class="b secondary">Secondary</span><span class="b outline">Outline</span><span class="b success">Success</span><span class="b warning">Warning</span><span class="b destructive">Destructive</span></div><h2>Alert</h2><div class="al success"><strong>Release published</strong><p>ui-kit v0.2.0 is on GitHub.</p></div><div class="al warning"><strong>Breaking changes</strong><p>The next version of scaffold changes its API.</p></div><div class="al destructive"><strong>GitHub did not answer</strong><p>The board shows what it had 2 min ago.</p></div></section></body></html>

@@ -1,0 +1,76 @@
+{
+  "title": "Atalaya board",
+  "brief": "Global board of the issues and pull requests of every active repository, with the issue in a side panel. Desktop and mobile matter equally. Built with the tokens and components of ui-kit.",
+  "artboards": [
+    {
+      "file": "03-focus.html",
+      "title": "Focus",
+      "tradeoff": "Every card names its project, and In progress and In review stay side by side; Done shows on request. The backlog is one flat list, so a project is found by its chip or the filter. On narrower screens the open issue hides the backlog or covers part of the board.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-focus-mobile.html",
+      "title": "Focus (mobile)",
+      "tradeoff": "Every card names its project, and In progress and In review stay side by side; Done shows on request. The backlog is one flat list, so a project is found by its chip or the filter. On narrower screens the open issue hides the backlog or covers part of the board.",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "04-projects.html",
+      "title": "Projects",
+      "tradeoff": "One row per project compares versions and counts at a glance; the change list needs a click, and nothing can be merged or released from here.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "04-projects-mobile.html",
+      "title": "Projects (mobile)",
+      "tradeoff": "Each project stacks into a block with labeled counts; no sideways scroll, but comparing projects takes scrolling.",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "05-metrics.html",
+      "title": "Metrics",
+      "tradeoff": "One chart at a time with a number on every bar, over presets or a custom range; bars group by day, week, month or year, measures cannot be seen side by side, and one very big bar flattens the rest.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "05-metrics-mobile.html",
+      "title": "Metrics (mobile)",
+      "tradeoff": "Bars become rows so every number stays readable, and the range calendar takes the screen with one month; long periods and the project list take a long scroll.",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "06-settings.html",
+      "title": "Settings",
+      "tradeoff": "One section at a time with its own address, so nothing competes; finding one repository among 187 takes a search or paging.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "06-settings-mobile.html",
+      "title": "Settings (mobile)",
+      "tradeoff": "Repositories stack into blocks and the YAML scrolls sideways; fine for a quick switch, tiring for editing a template.",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "07-sign-in.html",
+      "title": "Sign in",
+      "tradeoff": "One button and nothing else; it does not explain what Atalaya does to anyone but its owner.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "07-sign-in-mobile.html",
+      "title": "Sign in (mobile)",
+      "tradeoff": "The same single column; light theme only, since there is no theme button outside the shell.",
+      "width": 390,
+      "height": 844
+    }
+  ]
+}

@@ -12,22 +12,23 @@ One user, and only repositories under his personal account.
 
 | Area | Behavior |
 |---|---|
-| Repositories | The GitHub App sees all of them; only the ones the owner activates are imported. New ones appear as pending. A project is a repository |
+| Repositories | The GitHub App sees all of them; only the ones the owner activates are imported. New ones appear as pending. Deactivating one takes it out of the board and the metrics, and keeps what is stored. A project is a repository |
 | Board | Backlog, In progress, In review and Done, over every active repository. Moving a card writes the status to GitHub |
 | Backlog column | Issues in Draft, Backlog or Todo, and issues without a status |
 | Done column | Issues closed as completed in the last 14 days. Not planned and Duplicate are behind a filter |
-| Pull requests | Hang from each issue they close. One without an issue is its own card in In review |
+| Pull requests | Hang from each issue they close. One without an issue is its own card in In review, except the release pull request of release-please, which stays out of the board |
+| Sync | Webhooks bring the changes, and a periodic sync adds what they missed. The web shows when the last sync was, and has a button to run it now |
 | Filters | By project and other fields, kept in the URL. Everything is shown by default |
-| Versions | Current version, releases and tags of each project |
-| Metrics | Merged pull requests per week, commits, and lines added and deleted; in total and per project |
+| Versions | Current version, next version, releases and tags of each project. The next version and its changes come from the open release-please pull request, which has the label `autorelease: pending` |
+| Metrics | Merged pull requests per week, commits, and lines added and deleted; in total and per project. For the last 4 or 12 weeks, the last year or a range of dates |
 | Relations | GitHub's own sub-issues, dependencies and references, and what is blocked |
-| Issue templates | Edited in Atalaya and stored in a public `.github` repository |
+| Issue templates | Edited in Atalaya and stored in a public `.github` repository, which the owner creates. While it is missing, the board shows a reminder that can be put off for a week |
 | MCP, read | Statuses, issues, pull requests, versions and metrics |
 | MCP, write | Create, edit, comment, move and close issues, without confirmation |
 | MCP, limits | It offers no delete operation. Creating an issue requires a repository; an approximate name is resolved, and an ambiguous one returns the candidates instead of guessing |
 | Access | The web signs in with the owner's GitHub account; the MCP uses its own token |
 
-**How metrics count:** commits of the default branch, without merges or bots. Lines include lockfiles and generated code, because GitHub reports them per commit.
+**How metrics count:** all the merged pull requests, also those of bots and releases. Commits of the default branch, without merges or bots. Lines include lockfiles and generated code, because GitHub reports them per commit.
 
 **Automations:** none to build. GitHub already moves an issue when its pull request is opened, closed or merged ([ADR-0001](decisions/0001-github-native-issue-statuses.md)).
 
@@ -62,6 +63,7 @@ Phase 1 starts from [scaffold](https://github.com/JSisques/scaffold), once it us
 
 ## Open questions
 
+- When the App gets permission to write contents. Saving the issue templates needs it, and it applies to every repository of the installation, so it stays read-only until phase 6.
 - Where it is deployed ([#3](https://github.com/JSisques/atalaya/issues/3)). Phase 1 needs a URL that GitHub can reach.
 - Whether deleted issues and force-pushed commits can be recovered. We assume not, so the event log needs backups.
 - Whether a link made by hand between a pull request and an issue reaches us by webhook. If not, the periodic sync picks it up.
