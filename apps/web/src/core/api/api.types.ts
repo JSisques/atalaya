@@ -19,6 +19,23 @@ export interface AccessTokenResponseDto {
   accessToken: string;
 }
 
+export interface RepositoryRestResponseDto {
+  /** Its id in GitHub */
+  id: number;
+  name: string;
+  /** @format uri */
+  url: string;
+  private: boolean;
+  fork: boolean;
+  /** @format date-time */
+  pushedAt: string | null;
+  active: boolean;
+}
+
+export interface RepositoryListRestResponseDto {
+  items: RepositoryRestResponseDto[];
+}
+
 export interface RequestIssue {
   detail: string;
   /** Where it is in the body */

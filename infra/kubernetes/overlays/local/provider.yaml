@@ -33,7 +33,7 @@ spec:
                           "claims": {
                             "aud": ["atalaya-api", "${clientId}"],
                             "azp": "${clientId}",
-                            "scope": ""
+                            "scope": "repositories.read repositories.write"
                           }
                         }
                       ]

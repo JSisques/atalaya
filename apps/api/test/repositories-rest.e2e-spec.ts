@@ -1,0 +1,180 @@
+// Needs the migrations applied.
+// Its repositories have ids that no one else writes. Nothing else is read.
+import { MikroORM } from "@mikro-orm/core";
+import type { INestApplication } from "@nestjs/common";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { TrackedRepositoryEntity } from "../src/contexts/repositories/infrastructure/persistence/mikro-orm/entities/tracked-repository/tracked-repository.entity";
+import { fakeRepository, testGithub } from "./fake-github";
+import { signedIn, startApp } from "./start-app";
+
+const base = Math.floor(Math.random() * 1e12) + 1;
+const url = (id: number | string) => `/v1/repositories/${id}/activation`;
+
+describe("Repositories over REST (e2e)", () => {
+  let app: INestApplication;
+  let github: Awaited<ReturnType<typeof testGithub>>;
+  let user: Awaited<ReturnType<typeof signedIn>>;
+  let next = base;
+  /** A new repository of the installation, which was never activated. */
+  let id: number;
+  const http = () => user;
+  const stored = (repository: number) =>
+    app
+      .get(MikroORM)
+      .em.fork()
+      .findOne(TrackedRepositoryEntity, { id: repository });
+  const listed = async () => (await http().get("/v1/repositories")).body.items;
+
+  beforeAll(async () => {
+    app = await startApp();
+    github = await testGithub();
+    user = await signedIn(app);
+  });
+
+  beforeEach(() => {
+    id = next;
+    next += 10;
+    Object.assign(github, {
+      installed: true,
+      suspended: false,
+      down: false,
+      repositories: [
+        fakeRepository(id, "sample-docs", "2026-01-02T03:04:05Z"),
+        fakeRepository(id + 1, "sample-empty", null),
+        fakeRepository(id + 2, "sample-app", "2026-03-01T00:00:00Z"),
+      ],
+    });
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("lists what the installation sees, all pending, and stores none", async () => {
+    const { body } = await http().get("/v1/repositories").expect(200);
+
+    const expected = (repository: number, name: string, pushedAt: unknown) => ({
+      id: repository,
+      name,
+      url: `https://github.example/acme/${name}`,
+      private: false,
+      fork: false,
+      pushedAt,
+      active: false,
+    });
+    expect(body).toEqual({
+      items: [
+        expected(id + 2, "sample-app", "2026-03-01T00:00:00.000Z"),
+        expected(id, "sample-docs", "2026-01-02T03:04:05.000Z"),
+        expected(id + 1, "sample-empty", null),
+      ],
+    });
+    for (const offset of [0, 1, 2]) {
+      await expect(stored(id + offset)).resolves.toBeNull();
+    }
+  });
+
+  it("lists every page of the installation", async () => {
+    github.repositories = Array.from({ length: 101 }, (_, index) =>
+      fakeRepository(id + 100 + index, `sample-${index}`, null),
+    );
+
+    await expect(listed()).resolves.toHaveLength(101);
+  });
+
+  it("activates and deactivates a repository, and keeps its row", async () => {
+    await http().put(url(id)).expect(204);
+    await expect(stored(id)).resolves.toMatchObject({
+      active: true,
+      version: 1,
+    });
+    await expect(listed()).resolves.toContainEqual(
+      expect.objectContaining({ id, active: true }),
+    );
+
+    await http().put(url(id)).expect(204);
+    await expect(stored(id)).resolves.toMatchObject({ version: 1 });
+
+    await http().delete(url(id)).expect(204);
+    await http().delete(url(id)).expect(204);
+    await expect(stored(id)).resolves.toMatchObject({
+      active: false,
+      version: 2,
+    });
+    await expect(listed()).resolves.toContainEqual(
+      expect.objectContaining({ id, active: false }),
+    );
+
+    await http().put(url(id)).expect(204);
+    await expect(stored(id)).resolves.toMatchObject({
+      active: true,
+      version: 3,
+    });
+  });
+
+  it("deactivates one that was never activated, and stores nothing", async () => {
+    await http().delete(url(id)).expect(204);
+
+    await expect(stored(id)).resolves.toBeNull();
+  });
+
+  it("answers 404 to activating one outside the installation, and stores nothing", async () => {
+    const { body } = await http()
+      .put(url(id + 5))
+      .expect(404);
+
+    expect(body).toMatchObject({ code: "REPOSITORY_NOT_FOUND" });
+    await expect(stored(id + 5)).resolves.toBeNull();
+  });
+
+  it.each(["put", "delete"] as const)(
+    "answers 400 to the %s of an id that is not a positive integer",
+    async (method) => {
+      for (const invalid of [
+        "nope",
+        "0",
+        "-1",
+        "1.5",
+        "99999999999999999999",
+      ]) {
+        const { body } = await http()[method](url(invalid)).expect(400);
+
+        expect(body).toMatchObject({
+          code: "INVALID_REQUEST",
+          errors: [{ pointer: "#/id" }],
+        });
+      }
+    },
+  );
+
+  it("asks for the permission of each operation", async () => {
+    const reader = await signedIn(app, { scope: "repositories.read" });
+    const nobody = await signedIn(app, { scope: "" });
+
+    await reader.get("/v1/repositories").expect(200);
+    await nobody.get("/v1/repositories").expect(403);
+    await reader.put(url(id)).expect(403);
+    await expect(stored(id)).resolves.toBeNull();
+    await http().put(url(id)).expect(204);
+    await reader.delete(url(id)).expect(403);
+    await expect(stored(id)).resolves.toMatchObject({ active: true });
+  });
+
+  it.each([
+    ["GITHUB_APP_NOT_CONNECTED", "with no installation", { installed: false }],
+    ["GITHUB_APP_NOT_CONNECTED", "with a suspended one", { suspended: true }],
+    ["GITHUB_UNAVAILABLE", "when GitHub fails", { down: true }],
+  ])("answers 503 %s %s", async (code, _, state) => {
+    Object.assign(github, state);
+
+    for (const request of [
+      http().get("/v1/repositories"),
+      http().put(url(id)),
+    ]) {
+      const { body } = await request.expect(503);
+
+      expect(body).toMatchObject({ code });
+    }
+    await expect(stored(id)).resolves.toBeNull();
+  });
+});

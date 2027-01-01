@@ -5,6 +5,7 @@ import type { JWTPayload } from "jose";
 import request from "supertest";
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/core/http/configure-app";
+import { testGithub } from "./fake-github";
 import { accessToken, testProvider } from "./fake-provider";
 import { ProbeModule } from "./probe.module";
 
@@ -14,6 +15,7 @@ import { ProbeModule } from "./probe.module";
  */
 export async function startApp(): Promise<NestExpressApplication> {
   await testProvider();
+  await testGithub();
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule, ProbeModule],
   }).compile();

@@ -80,6 +80,7 @@ pnpm --filter @repo/api test:e2e     # the real app against its services
 the variables of the services are unset, and leaves the rows it creates there.
 
 It needs no identity provider: `test/fake-provider.ts` starts one and signs the tokens.
+Nor GitHub: `test/fake-github.ts` starts one, with a key made for the run.
 
 ## GitHub App
 
@@ -104,6 +105,8 @@ and a throwaway key:
 export GITHUB_APP_ID=1
 export GITHUB_APP_PRIVATE_KEY=$(openssl genrsa 2048 | base64 | tr -d '\n')
 ```
+
+Everything works but the repositories, which answer `GITHUB_APP_NOT_CONNECTED`.
 
 ## OpenAPI document
 
@@ -286,6 +289,22 @@ findV2() {} // GET /v2/orders
 
 The other endpoints stay in `/v1`, and each client changes the path of that one
 when it is ready. Delete the old method when nobody calls it.
+
+### Repositories
+
+The repositories that the installation of the [GitHub App](#github-app) sees are
+read from GitHub at each request. Only the ones that were activated are stored.
+
+| Endpoint                                 | Permission           | Answer                                                                         |
+| ---------------------------------------- | -------------------- | ------------------------------------------------------------------------------ |
+| `GET /v1/repositories`                   | `repositories.read`  | `{ items }`: all of them, newest push first, each with `active`. Not paginated |
+| `PUT /v1/repositories/:id/activation`    | `repositories.write` | 204. 404 (`REPOSITORY_NOT_FOUND`) when the installation does not see the id    |
+| `DELETE /v1/repositories/:id/activation` | `repositories.write` | 204, also when it was not active. What is stored is kept                       |
+
+The `id` is the one of the repository in GitHub. The first two answer 503 when
+the App has no installation, it is suspended or GitHub rejects its credentials
+(`GITHUB_APP_NOT_CONNECTED`), and when GitHub fails or a request to it takes over
+5 seconds (`GITHUB_UNAVAILABLE`).
 
 ### MCP
 
