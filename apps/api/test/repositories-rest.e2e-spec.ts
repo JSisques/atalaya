@@ -22,7 +22,7 @@ describe("Repositories over REST (e2e)", () => {
     app
       .get(MikroORM)
       .em.fork()
-      .findOne(TrackedRepositoryEntity, { id: repository });
+      .findOne(TrackedRepositoryEntity, { externalId: repository });
   const listed = async () => (await http().get("/v1/repositories")).body.items;
 
   beforeAll(async () => {
@@ -110,6 +110,45 @@ describe("Repositories over REST (e2e)", () => {
       active: true,
       version: 3,
     });
+  });
+
+  it("stores a UUID v7 of ours and the id of GitHub", async () => {
+    await http().put(url(id)).expect(204);
+
+    const rows = await app
+      .get(MikroORM)
+      .em.getConnection()
+      .execute("select * from tracked_repository where external_id = ?", [id]);
+    expect(rows).toEqual([
+      expect.objectContaining({
+        id: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-/),
+        external_id: String(id),
+      }),
+    ]);
+  });
+
+  it("keeps one row for two first activations at once", async () => {
+    const answers = await Promise.all([
+      http().put(url(id)),
+      http().put(url(id)),
+    ]);
+
+    // The loser conflicts, or comes late and finds it already active.
+    const statuses = answers.map(({ status }) => status).sort();
+    expect([
+      [204, 204],
+      [204, 409],
+    ]).toContainEqual(statuses);
+    for (const { body, status } of answers) {
+      if (status === 409)
+        expect(body).toMatchObject({ code: "VERSION_CONFLICT" });
+    }
+    await expect(
+      app
+        .get(MikroORM)
+        .em.fork()
+        .count(TrackedRepositoryEntity, { externalId: id }),
+    ).resolves.toBe(1);
   });
 
   it("deactivates one that was never activated, and stores nothing", async () => {

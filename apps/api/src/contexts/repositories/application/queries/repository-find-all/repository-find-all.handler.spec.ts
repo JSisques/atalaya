@@ -30,7 +30,8 @@ describe("RepositoryFindAllHandler", () => {
         items: [3, 9].map(
           (id) =>
             new TrackedRepositoryViewModel({
-              id,
+              id: `01920000-0000-7000-8000-00000000000${id}`,
+              externalId: id,
               active: true,
               createdAt: new Date(0),
               version: 1,

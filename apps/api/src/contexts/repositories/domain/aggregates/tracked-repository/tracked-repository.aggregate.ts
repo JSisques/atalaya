@@ -1,4 +1,5 @@
 import { AggregateRoot, type DateValueObject } from "@jsisques/ddd-kit/domain";
+import type { TrackedRepositoryExternalIdValueObject } from "@/contexts/repositories/domain/value-objects/tracked-repository-external-id/tracked-repository-external-id.vo";
 import type { TrackedRepositoryIdValueObject } from "@/contexts/repositories/domain/value-objects/tracked-repository-id/tracked-repository-id.vo";
 import { TrackedRepositoryActiveValueObject } from "@/contexts/repositories/domain/value-objects/tracked-repository-active/tracked-repository-active.vo";
 import type { ITrackedRepositoryPrimitives } from "@/contexts/repositories/domain/primitives/tracked-repository/tracked-repository.primitives";
@@ -7,6 +8,7 @@ import { TrackedRepositoryDeactivatedEvent } from "@/contexts/repositories/domai
 
 export interface ITrackedRepositoryProps {
   id: TrackedRepositoryIdValueObject;
+  externalId: TrackedRepositoryExternalIdValueObject;
   active: TrackedRepositoryActiveValueObject;
   createdAt: DateValueObject;
   version?: number;
@@ -14,11 +16,13 @@ export interface ITrackedRepositoryProps {
 
 export class TrackedRepositoryAggregate extends AggregateRoot<TrackedRepositoryIdValueObject> {
   private _active: TrackedRepositoryActiveValueObject;
+  readonly externalId: TrackedRepositoryExternalIdValueObject;
   readonly createdAt: DateValueObject;
 
   /** Only `TrackedRepositoryBuilder` calls it. */
   constructor(props: ITrackedRepositoryProps) {
     super(props.id, props.version);
+    this.externalId = props.externalId;
     this._active = props.active;
     this.createdAt = props.createdAt;
   }
@@ -44,6 +48,7 @@ export class TrackedRepositoryAggregate extends AggregateRoot<TrackedRepositoryI
   toPrimitives(): ITrackedRepositoryPrimitives {
     return {
       id: this.id.value,
+      externalId: this.externalId.value,
       active: this.active.value,
       createdAt: this.createdAt.toPrimitives(),
     };

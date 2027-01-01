@@ -16,14 +16,14 @@ export class TrackedRepositoryDeactivateHandler implements ICommandHandler<Track
   ) {}
 
   async execute({
-    trackedRepositoryId,
+    externalId,
   }: TrackedRepositoryDeactivateCommand): Promise<ITrackedRepositoryDeactivateResult> {
     const trackedRepository =
-      await this.repository.findById(trackedRepositoryId);
+      await this.repository.findByExternalId(externalId);
     if (trackedRepository?.active.value) {
       trackedRepository.deactivate();
       await this.repository.save(trackedRepository);
     }
-    return { id: trackedRepositoryId.value };
+    return { id: externalId.value };
   }
 }

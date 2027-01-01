@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { DateValueObject } from "@jsisques/ddd-kit/domain";
 import { TrackedRepositoryBuilderFactory } from "@/contexts/repositories/domain/builders/tracked-repository/tracked-repository-builder.factory";
-import { TrackedRepositoryIdValueObject } from "@/contexts/repositories/domain/value-objects/tracked-repository-id/tracked-repository-id.vo";
+import { TrackedRepositoryExternalIdValueObject } from "@/contexts/repositories/domain/value-objects/tracked-repository-external-id/tracked-repository-external-id.vo";
 import { TrackedRepositoryActiveValueObject } from "@/contexts/repositories/domain/value-objects/tracked-repository-active/tracked-repository-active.vo";
 import { TrackedRepositoryDeactivateCommand } from "./tracked-repository-deactivate.command";
 import { TrackedRepositoryDeactivateHandler } from "./tracked-repository-deactivate.handler";
@@ -9,7 +9,7 @@ import { TrackedRepositoryDeactivateHandler } from "./tracked-repository-deactiv
 const stored = (active: boolean) =>
   new TrackedRepositoryBuilderFactory()
     .create()
-    .withId(new TrackedRepositoryIdValueObject(42))
+    .withExternalId(new TrackedRepositoryExternalIdValueObject(42))
     .withActive(new TrackedRepositoryActiveValueObject(active))
     .withCreatedAt(new DateValueObject(new Date(0)))
     .withVersion(1)
@@ -17,7 +17,8 @@ const stored = (active: boolean) =>
 
 function setUp(existing: ReturnType<typeof stored> | null) {
   const repository = {
-    findById: vi.fn().mockResolvedValue(existing),
+    findById: vi.fn(),
+    findByExternalId: vi.fn().mockResolvedValue(existing),
     save: vi.fn(),
     delete: vi.fn(),
   };
@@ -35,6 +36,9 @@ describe("TrackedRepositoryDeactivateHandler", () => {
 
     await expect(handler.execute(command)).resolves.toEqual({ id: 42 });
 
+    expect(repository.findByExternalId).toHaveBeenCalledWith(
+      new TrackedRepositoryExternalIdValueObject(42),
+    );
     expect(repository.save).toHaveBeenCalledWith(existing);
     expect(existing.active.value).toBe(false);
     expect(repository.delete).not.toHaveBeenCalled();

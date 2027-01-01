@@ -4,8 +4,9 @@ import { defineEntity, p } from "@mikro-orm/core";
 export const TrackedRepositoryEntity = defineEntity({
   name: "TrackedRepositoryEntity",
   properties: {
-    // The id of the repository in GitHub, which the database does not give.
-    id: p.bigint("number").primary().autoincrement(false),
+    id: p.uuid().primary(),
+    // The id of the repository in GitHub.
+    externalId: p.bigint("number").unique(),
     active: p.boolean(),
     createdAt: p.datetime(),
     // Checked by the write repository, not by MikroORM's own `version`.
