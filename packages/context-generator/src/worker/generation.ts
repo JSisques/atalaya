@@ -305,6 +305,13 @@ export function workerGeneration(
     if (path === "src/core/worker/worker-name.constants.ts") {
       return replace(text, `${BASE}/${path}`, /"worker"/, `"${app}"`);
     }
+    // The event log belongs to the first worker.
+    if (path === "src/core/database/mikro-orm.config.ts") {
+      return text
+        .replace(/^import \{ StoredEventEntity \}.*\n/m, "")
+        .replace(/^\/\/ The event log .*\n/m, "")
+        .replaceAll(", StoredEventEntity]", "]");
+    }
     // Without a schedule to watch there is no indicator.
     return !heartbeat && path === "test/app.e2e-spec.ts"
       ? text.replace(/^\s*schedules: .*\n/gm, "")
