@@ -374,9 +374,9 @@ docker compose exec postgres psql -U atalaya -c 'delete from timeline_projection
 
 On a new server, [deploy](#deploy) first, with the settings of the bucket and the same
 `BACKUP_ENCRYPTION_PASSWORD`, and then restore a copy from outside with the same steps.
-The deployment also copied a backup of the empty database, the newest one: restore the
-one before it. Then run `docker compose exec backup backup now`, so that the newest
-one has the data.
+The deployment also copied a backup of the new database, with no data: choose the copy
+by its size and its date, which `backup outside` shows. Then run
+`docker compose exec backup backup now`, so that the newest one has the data.
 
 ### Back up another PostgreSQL
 
