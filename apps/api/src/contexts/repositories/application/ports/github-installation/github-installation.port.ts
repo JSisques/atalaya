@@ -4,7 +4,7 @@ export const GITHUB_INSTALLATION_PORT_TOKEN = Symbol(
 
 /** A repository as GitHub gives it. */
 export interface IGithubInstallationPortResult {
-  id: number;
+  id: string;
   name: string;
   url: string;
   private: boolean;

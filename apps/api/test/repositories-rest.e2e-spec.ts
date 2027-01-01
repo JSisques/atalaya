@@ -8,7 +8,7 @@ import { fakeRepository, testGithub } from "./fake-github";
 import { signedIn, startApp } from "./start-app";
 
 const base = Math.floor(Math.random() * 1e12) + 1;
-const url = (id: number | string) => `/v1/repositories/${id}/activation`;
+const url = (id: string) => `/v1/repositories/${id}/activation`;
 
 describe("Repositories over REST (e2e)", () => {
   let app: INestApplication;
@@ -16,9 +16,12 @@ describe("Repositories over REST (e2e)", () => {
   let user: Awaited<ReturnType<typeof signedIn>>;
   let next = base;
   /** A new repository of the installation, which was never activated. */
-  let id: number;
+  let id: string;
+  /** The id that GitHub gives to the repository `offset` places after `id`. */
+  const numberOf = (offset: number) => Number(id) + offset;
+  const idOf = (offset: number) => String(numberOf(offset));
   const http = () => user;
-  const stored = (repository: number) =>
+  const stored = (repository: string) =>
     app
       .get(MikroORM)
       .em.fork()
@@ -32,16 +35,16 @@ describe("Repositories over REST (e2e)", () => {
   });
 
   beforeEach(() => {
-    id = next;
+    id = String(next);
     next += 10;
     Object.assign(github, {
       installed: true,
       suspended: false,
       down: false,
       repositories: [
-        fakeRepository(id, "sample-docs", "2026-01-02T03:04:05Z"),
-        fakeRepository(id + 1, "sample-empty", null),
-        fakeRepository(id + 2, "sample-app", "2026-03-01T00:00:00Z"),
+        fakeRepository(numberOf(0), "sample-docs", "2026-01-02T03:04:05Z"),
+        fakeRepository(numberOf(1), "sample-empty", null),
+        fakeRepository(numberOf(2), "sample-app", "2026-03-01T00:00:00Z"),
       ],
     });
   });
@@ -53,7 +56,7 @@ describe("Repositories over REST (e2e)", () => {
   it("lists what the installation sees, all pending, and stores none", async () => {
     const { body } = await http().get("/v1/repositories").expect(200);
 
-    const expected = (repository: number, name: string, pushedAt: unknown) => ({
+    const expected = (repository: string, name: string, pushedAt: unknown) => ({
       id: repository,
       name,
       url: `https://github.example/acme/${name}`,
@@ -64,19 +67,19 @@ describe("Repositories over REST (e2e)", () => {
     });
     expect(body).toEqual({
       items: [
-        expected(id + 2, "sample-app", "2026-03-01T00:00:00.000Z"),
+        expected(idOf(2), "sample-app", "2026-03-01T00:00:00.000Z"),
         expected(id, "sample-docs", "2026-01-02T03:04:05.000Z"),
-        expected(id + 1, "sample-empty", null),
+        expected(idOf(1), "sample-empty", null),
       ],
     });
     for (const offset of [0, 1, 2]) {
-      await expect(stored(id + offset)).resolves.toBeNull();
+      await expect(stored(idOf(offset))).resolves.toBeNull();
     }
   });
 
   it("lists every page of the installation", async () => {
     github.repositories = Array.from({ length: 101 }, (_, index) =>
-      fakeRepository(id + 100 + index, `sample-${index}`, null),
+      fakeRepository(numberOf(100 + index), `sample-${index}`, null),
     );
 
     await expect(listed()).resolves.toHaveLength(101);
@@ -122,7 +125,7 @@ describe("Repositories over REST (e2e)", () => {
     expect(rows).toEqual([
       expect.objectContaining({
         id: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-/),
-        external_id: String(id),
+        external_id: id,
       }),
     ]);
   });
@@ -159,23 +162,25 @@ describe("Repositories over REST (e2e)", () => {
 
   it("answers 404 to activating one outside the installation, and stores nothing", async () => {
     const { body } = await http()
-      .put(url(id + 5))
+      .put(url(idOf(5)))
       .expect(404);
 
     expect(body).toMatchObject({ code: "REPOSITORY_NOT_FOUND" });
-    await expect(stored(id + 5)).resolves.toBeNull();
+    await expect(stored(idOf(5))).resolves.toBeNull();
+  });
+
+  it("knows no repository with an id that is not one of GitHub", async () => {
+    const { body } = await http().put(url("nope")).expect(404);
+
+    expect(body).toMatchObject({ code: "REPOSITORY_NOT_FOUND" });
+    await http().delete(url("nope")).expect(204);
+    await expect(stored("nope")).resolves.toBeNull();
   });
 
   it.each(["put", "delete"] as const)(
-    "answers 400 to the %s of an id that is not a positive integer",
+    "answers 400 to the %s of a blank id or one that is too long",
     async (method) => {
-      for (const invalid of [
-        "nope",
-        "0",
-        "-1",
-        "1.5",
-        "99999999999999999999",
-      ]) {
+      for (const invalid of ["%20", "a".repeat(256)]) {
         const { body } = await http()[method](url(invalid)).expect(400);
 
         expect(body).toMatchObject({

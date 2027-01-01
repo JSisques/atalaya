@@ -59,7 +59,7 @@ export class InstallationGithubAdapter implements IGithubInstallationPort {
       );
       found.push(
         ...repositories.map((repository) => ({
-          id: repository.id,
+          id: String(repository.id),
           name: repository.name,
           url: repository.html_url,
           private: repository.private,

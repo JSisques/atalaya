@@ -1,7 +1,7 @@
 import { DomainException } from "@jsisques/ddd-kit/domain";
 
 export interface IRepositoryNotFoundProps {
-  id: number;
+  id: string;
 }
 
 export class RepositoryNotFoundException extends DomainException {

@@ -24,9 +24,6 @@ import { RepositoryFindAllQuery } from "@/contexts/repositories/application/quer
 import { RepositoryListRestResponseDto } from "@/contexts/repositories/transport/rest/dtos/repository-list-rest-response/repository-list-rest.response.dto";
 import { TrackedRepositoryRestMapper } from "@/contexts/repositories/transport/rest/mappers/tracked-repository-rest/tracked-repository-rest.mapper";
 
-/** `Number` alone would also read `0x10` or `1e3`. */
-const toId = (id: string) => (/^\d+$/.test(id) ? Number(id) : Number.NaN);
-
 @ApiBearerAuth()
 @Controller("repositories")
 export class TrackedRepositoryController {
@@ -49,24 +46,24 @@ export class TrackedRepositoryController {
   @RequirePermissions(TRACKED_REPOSITORY_PERMISSIONS.write)
   @Put(":id/activation")
   @HttpCode(204)
-  @ApiParam({ name: "id", type: "integer" })
+  @ApiParam({ name: "id", type: "string" })
   @ApiNoContentResponse()
   @ApiProblems(400, 401, 403, 404, 409, 503)
   async activate(@Param("id") id: string): Promise<void> {
     await this.commandBus.dispatch(
-      new TrackedRepositoryActivateCommand({ id: toId(id) }),
+      new TrackedRepositoryActivateCommand({ id }),
     );
   }
 
   @RequirePermissions(TRACKED_REPOSITORY_PERMISSIONS.write)
   @Delete(":id/activation")
   @HttpCode(204)
-  @ApiParam({ name: "id", type: "integer" })
+  @ApiParam({ name: "id", type: "string" })
   @ApiNoContentResponse()
   @ApiProblems(400, 401, 403, 409, 503)
   async deactivate(@Param("id") id: string): Promise<void> {
     await this.commandBus.dispatch(
-      new TrackedRepositoryDeactivateCommand({ id: toId(id) }),
+      new TrackedRepositoryDeactivateCommand({ id }),
     );
   }
 }

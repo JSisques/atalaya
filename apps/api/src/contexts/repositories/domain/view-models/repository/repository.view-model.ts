@@ -1,5 +1,5 @@
 export interface IRepositoryViewModelProps {
-  id: number;
+  id: string;
   name: string;
   url: string;
   private: boolean;
@@ -10,7 +10,7 @@ export interface IRepositoryViewModelProps {
 
 /** A repository of the installation, and whether it is activated. */
 export class RepositoryViewModel {
-  readonly id: number;
+  readonly id: string;
   readonly name: string;
   readonly url: string;
   readonly private: boolean;

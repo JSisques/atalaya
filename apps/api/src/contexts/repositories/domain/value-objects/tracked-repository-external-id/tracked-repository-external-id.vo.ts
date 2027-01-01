@@ -1,17 +1,16 @@
-import { NumberValueObject } from "@jsisques/ddd-kit/domain";
+import { StringValueObject } from "@jsisques/ddd-kit/domain";
 
-/** The id of the repository in GitHub. */
-export class TrackedRepositoryExternalIdValueObject extends NumberValueObject {
-  static readonly MIN = 1;
-  static readonly MAX = Number.MAX_SAFE_INTEGER;
+/** The id of the repository where it lives: opaque, not every provider uses numbers. */
+export class TrackedRepositoryExternalIdValueObject extends StringValueObject {
+  static readonly MAX_LENGTH = 255;
 
   declare protected readonly brand: typeof TrackedRepositoryExternalIdValueObject;
 
-  constructor(value: number) {
+  constructor(value: string) {
     super(value, {
-      integer: true,
-      min: TrackedRepositoryExternalIdValueObject.MIN,
-      max: TrackedRepositoryExternalIdValueObject.MAX,
+      maxLength: TrackedRepositoryExternalIdValueObject.MAX_LENGTH,
+      // Not blank, and without the NUL characters that PostgreSQL does not store.
+      pattern: /^[^\0]*[^\s\0][^\0]*$/,
     });
   }
 }

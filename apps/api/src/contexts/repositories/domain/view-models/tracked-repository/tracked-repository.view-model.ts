@@ -1,6 +1,6 @@
 export interface ITrackedRepositoryViewModelProps {
   id: string;
-  externalId: number;
+  externalId: string;
   active: boolean;
   createdAt: Date;
   version: number;
@@ -8,7 +8,7 @@ export interface ITrackedRepositoryViewModelProps {
 
 export class TrackedRepositoryViewModel {
   readonly id: string;
-  readonly externalId: number;
+  readonly externalId: string;
   readonly active: boolean;
   readonly createdAt: Date;
   readonly version: number;

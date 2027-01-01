@@ -9,7 +9,7 @@ import { TrackedRepositoryDeactivateHandler } from "./tracked-repository-deactiv
 const stored = (active: boolean) =>
   new TrackedRepositoryBuilderFactory()
     .create()
-    .withExternalId(new TrackedRepositoryExternalIdValueObject(42))
+    .withExternalId(new TrackedRepositoryExternalIdValueObject("42"))
     .withActive(new TrackedRepositoryActiveValueObject(active))
     .withCreatedAt(new DateValueObject(new Date(0)))
     .withVersion(1)
@@ -27,17 +27,17 @@ function setUp(existing: ReturnType<typeof stored> | null) {
     handler: new TrackedRepositoryDeactivateHandler(repository),
   };
 }
-const command = new TrackedRepositoryDeactivateCommand({ id: 42 });
+const command = new TrackedRepositoryDeactivateCommand({ id: "42" });
 
 describe("TrackedRepositoryDeactivateHandler", () => {
   it("deactivates the stored one, and keeps it", async () => {
     const existing = stored(true);
     const { handler, repository } = setUp(existing);
 
-    await expect(handler.execute(command)).resolves.toEqual({ id: 42 });
+    await expect(handler.execute(command)).resolves.toEqual({ id: "42" });
 
     expect(repository.findByExternalId).toHaveBeenCalledWith(
-      new TrackedRepositoryExternalIdValueObject(42),
+      new TrackedRepositoryExternalIdValueObject("42"),
     );
     expect(repository.save).toHaveBeenCalledWith(existing);
     expect(existing.active.value).toBe(false);
@@ -50,7 +50,7 @@ describe("TrackedRepositoryDeactivateHandler", () => {
   ])("changes nothing when it %s", async (_, existing) => {
     const { handler, repository } = setUp(existing);
 
-    await expect(handler.execute(command)).resolves.toEqual({ id: 42 });
+    await expect(handler.execute(command)).resolves.toEqual({ id: "42" });
 
     expect(repository.save).not.toHaveBeenCalled();
   });
