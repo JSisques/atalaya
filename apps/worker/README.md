@@ -69,11 +69,13 @@ services. It always uses the Redis database 15, so that it does not take the job
 
 When a repository is activated, the worker stores what already happened in it as
 events, so the metrics do not start at zero. Nothing has to be asked: a job looks
-every minute for active repositories whose import is not finished.
+every minute for active repositories whose import is not finished, or finished
+over an hour ago, for the [sync](#sync).
 
 | From                          | Events                                                                                                                                                   |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Issues and their timeline     | Opened, closed and why, reopened, renamed, labels, assignees, milestones, parent issue, what blocks it, references, and the pull requests linked by hand |
+| Status of each issue          | The current one, [inferred](#sync)                                                                                                                       |
 | Pull requests                 | Opened, merged with its lines, closed, reopened, renamed, draft or ready, labels, assignees, milestones, references and links                            |
 | Commits of the default branch | Each one with its author, its lines and how many parents it has                                                                                          |
 | Releases and tags             | Each published release and each tag                                                                                                                      |
@@ -88,12 +90,28 @@ every minute for active repositories whose import is not finished.
   and sends none meanwhile. After any other failure of GitHub it logs it, and tries
   that repository again 10 minutes later.
 - **Deactivating a repository stops its import**, and activating it again continues
-  it. A finished import does not run again.
+  it.
+
+### Sync
+
+A webhook can be lost, for example while Atalaya is stopped. So one hour after an
+import finished, it starts again.
+
+- **It reads the whole history again**, not only what changed. GitHub does not
+  always change the `updatedAt` of an issue for links made by hand, dependencies
+  and references ([ADR-0008](../../docs/decisions/0008-the-sync-reads-the-whole-history-again.md)).
+  The facts that are already stored are not repeated.
+- **It also reads the current status of each issue.** When it is not the last known
+  one, it stores a change of status marked as inferred (`inferred: true`). Its
+  date is when it was read, not when it changed, and it has no author.
+- **Repositories whose import is not finished go first**, then the one that
+  finished longest ago.
 
 ### What GitHub does not let us recover
 
 - **The changes of status of an issue** (`Backlog`, `In progress`...). GitHub gives
-  the current one, but not when it changed or who did it.
+  the current one, but not when it changed or who did it. The [sync](#sync) infers
+  a change from it, and misses the ones between two reads.
 - **What was deleted:** issues, releases, tags and comments.
 - **The commits that a force push removed** from the default branch.
 - **Who created a tag that is not annotated, and when.** The date is the one of its

@@ -46,6 +46,7 @@ interface IAnswers {
   installations?: () => Response;
   token?: () => Response;
   repository?: () => Response;
+  statuses?: () => Response;
   graphql?: (request: IRequest) => Response;
 }
 
@@ -64,6 +65,11 @@ function github({
     ),
   repository = () => json({ node_id: "R_node" }),
   graphql = emptyReleases,
+  statuses = () =>
+    json([
+      { id: 0, name: "Backlog", category: "backlog" },
+      { id: 2, name: "In progress", category: "started" },
+    ]),
 }: IAnswers = {}) {
   const fetch = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(
     (url, init) => {
@@ -75,7 +81,9 @@ function github({
             ? token()
             : pathname === "/graphql"
               ? graphql(JSON.parse(init.body as string) as IRequest)
-              : repository(),
+              : pathname.endsWith("/planning-statuses")
+                ? statuses()
+                : repository(),
       );
     },
   );
@@ -127,6 +135,7 @@ const issue = (
   createdAt: T1,
   author: user("ana"),
   timelineItems: connection(items, endCursor),
+  status: null,
   ...rest,
 });
 const pullRequest = (items: unknown[] = [], rest: object = {}) => ({
@@ -172,6 +181,17 @@ const fact = (
   subject: of,
   happenedAt,
   actor: { login: "ana", type: "user" },
+});
+
+const statusFact = (
+  status: { id: string; name: string } | null = null,
+  number = "5",
+) => ({
+  kind: "status-changed",
+  details: { status, inferred: true },
+  subject: subject("issue", number),
+  happenedAt: NOW.toISOString(),
+  actor: null,
 });
 
 describe("HistoryGithubAdapter", () => {
@@ -282,6 +302,7 @@ describe("HistoryGithubAdapter", () => {
           T1,
         ),
         fact("renamed", { from: "Before", to: "Now" }),
+        statusFact(),
       ]);
     });
 
@@ -398,7 +419,10 @@ describe("HistoryGithubAdapter", () => {
         fact("unlinked", { source: subject("pull-request", "9") }),
       ],
     ])("gives %s", async (_, item, expected) => {
-      expect((await issueFacts([item])).slice(1)).toEqual([expected]);
+      expect((await issueFacts([item])).slice(1)).toEqual([
+        expected,
+        statusFact(),
+      ]);
     });
 
     it.each([
@@ -409,7 +433,7 @@ describe("HistoryGithubAdapter", () => {
       event("AssignedEvent", { assignee: null }),
       event("UnassignedEvent", { assignee: null }),
     ])("skips $__typename without its other side", async (item) => {
-      expect(await issueFacts([item])).toHaveLength(1);
+      expect(await issueFacts([item])).toHaveLength(2);
     });
 
     it.each([
@@ -487,8 +511,85 @@ describe("HistoryGithubAdapter", () => {
         "reopened",
         "renamed",
         "renamed",
+        "status-changed",
       ]);
       expect(facts[0]!.details).toMatchObject({ title: "Old" });
+    });
+  });
+
+  describe("statuses", () => {
+    const withStatus = (number: number, name: string | null) =>
+      issue([], { number, status: name && { name } });
+    const page = (...issues: unknown[]) => ({
+      graphql: () => data({ node: { issues: connection(issues) } }),
+    });
+    const statusesOf = async () =>
+      (await read("issues")).facts.filter(
+        ({ kind }) => kind === "status-changed",
+      );
+
+    it("gives the status of each issue, with the id of REST", async () => {
+      const fetch = github(
+        page(
+          withStatus(5, "In progress"),
+          withStatus(6, "Backlog"),
+          withStatus(7, null),
+        ),
+      );
+
+      expect(await statusesOf()).toEqual([
+        statusFact({ id: "2", name: "In progress" }),
+        statusFact({ id: "0", name: "Backlog" }, "6"),
+        statusFact(null, "7"),
+      ]);
+      expect(
+        paths(fetch).filter((path) => path.endsWith("/planning-statuses")),
+      ).toEqual(["/repositories/42/planning-statuses"]);
+      const { query } = JSON.parse(
+        fetch.mock.calls.find(([url]) => url.endsWith("/graphql"))![1]
+          .body as string,
+      ) as IRequest;
+      expect(query).toContain("status { name }");
+    });
+
+    it("asks for the list again for each page", async () => {
+      const fetch = github(page(withStatus(5, "Backlog")));
+      await read("issues");
+      fetch.mockClear();
+
+      await read("issues");
+
+      expect(paths(fetch)).toContain("/repositories/42/planning-statuses");
+    });
+
+    it("does not ask for the list when no issue has a status", async () => {
+      const fetch = github(page(withStatus(5, null)));
+
+      expect(await statusesOf()).toEqual([statusFact()]);
+      expect(paths(fetch)).not.toContain("/repositories/42/planning-statuses");
+    });
+
+    it("is dated before the page is asked for", async () => {
+      github({
+        graphql: () => {
+          vi.setSystemTime(NOW.getTime() + 5_000);
+          return data({ node: { issues: connection([issue()]) } });
+        },
+      });
+
+      expect(await statusesOf()).toEqual([statusFact()]);
+    });
+
+    it("is unavailable when the status is not in the list", async () => {
+      github(page(withStatus(5, "Unknown")));
+
+      await expect(read("issues")).rejects.toThrow(GithubUnavailableException);
+    });
+
+    it("gives none for a pull request", async () => {
+      const facts = await pullRequestFacts([], { status: { name: "Backlog" } });
+
+      expect(facts.map(({ kind }) => kind)).toEqual(["pull-request-opened"]);
     });
   });
 

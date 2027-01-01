@@ -72,6 +72,16 @@ export class RepositoryImportAggregate extends AggregateRoot<RepositoryImportIdV
     }
   }
 
+  /** Back to the first page, to read the whole history again. */
+  restart(): void {
+    this._collection = new RepositoryImportCollectionValueObject(
+      IMPORT_COLLECTIONS[0],
+    );
+    this._cursor = null;
+    this._postponedUntil = null;
+    this._completedAt = null;
+  }
+
   postpone(until: DateValueObject): void {
     this._postponedUntil = until;
   }

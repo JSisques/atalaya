@@ -22,6 +22,22 @@ const closed = (happenedAt: string): IGithubFact => ({
   actor: null,
 });
 
+const status = (
+  id: string | null,
+  happenedAt: string,
+  { inferred = true, name = "Status" } = {},
+): IGithubFact => ({
+  kind: "status-changed",
+  details: { status: id === null ? null : { id, name }, inferred },
+  subject,
+  happenedAt,
+  actor: null,
+});
+
+const DAY_1 = "2026-01-01T00:00:00Z";
+const DAY_2 = "2026-01-02T00:00:00Z";
+const DAY_3 = "2026-01-03T00:00:00Z";
+
 const timeline = () =>
   new TimelineBuilderFactory()
     .create()
@@ -86,6 +102,52 @@ describe("TimelineAggregate", () => {
     aggregate.observe(closed("2026-01-03T03:04:05Z"));
 
     expect(aggregate.peekDomainEvents()).toHaveLength(2);
+  });
+
+  it.each<[string, IGithubFact[], IGithubFact, number]>([
+    ["no status of one with none", [], status(null, DAY_1), 0],
+    ["the first status", [], status("2", DAY_1), 1],
+    ["the known status", [status("2", DAY_1)], status("2", DAY_2), 0],
+    [
+      "the known status with another name",
+      [status("2", DAY_1)],
+      status("2", DAY_2, { name: "Renamed" }),
+      0,
+    ],
+    ["another status", [status("2", DAY_1)], status("3", DAY_2), 1],
+    ["a removed status", [status("2", DAY_1)], status(null, DAY_2), 1],
+    ["an older status", [status("2", DAY_2)], status("3", DAY_1), 0],
+    [
+      "the latest status, though an older one was stored after it",
+      [status("2", DAY_2), status("3", DAY_1, { inferred: false })],
+      status("2", DAY_3),
+      0,
+    ],
+    [
+      "the status of an older fact stored after the latest one",
+      [status("2", DAY_2), status("3", DAY_1, { inferred: false })],
+      status("3", DAY_3),
+      1,
+    ],
+    [
+      "a known status that was not inferred",
+      [status("2", DAY_2)],
+      status("2", DAY_1, { inferred: false }),
+      1,
+    ],
+  ])("observes %s", (_, before, observed, recorded) => {
+    const first = timeline();
+    for (const fact of before) first.observe(fact);
+    const events = [...first.peekDomainEvents()];
+    expect(events).toHaveLength(before.length);
+    const again = timeline();
+    again.rehydrate(events);
+
+    first.observe(observed);
+    again.observe(observed);
+
+    expect(first.peekDomainEvents()).toHaveLength(before.length + recorded);
+    expect(again.peekDomainEvents()).toHaveLength(recorded);
   });
 
   it("rejects a fact of another subject", () => {

@@ -55,14 +55,27 @@ export class RepositoryImportWriteMikroOrmRepository
 
   async findNextPendingExternalId(
     now: Date,
+    completedBefore: Date,
   ): Promise<RepositoryImportExternalIdValueObject | null> {
     const [row] = await this.em.fork({ keepTransactionContext: true }).find(
       PendingRepositoryImportEntity,
       {
-        completedAt: null,
-        $or: [{ postponedUntil: null }, { postponedUntil: { $lte: now } }],
+        $and: [
+          {
+            $or: [
+              { completedAt: null },
+              { completedAt: { $lte: completedBefore } },
+            ],
+          },
+          {
+            $or: [{ postponedUntil: null }, { postponedUntil: { $lte: now } }],
+          },
+        ],
       },
-      { orderBy: { trackedAt: "asc" }, limit: 1 },
+      {
+        orderBy: [{ completedAt: "asc nulls first" }, { trackedAt: "asc" }],
+        limit: 1,
+      },
     );
     return row
       ? new RepositoryImportExternalIdValueObject(row.externalId)

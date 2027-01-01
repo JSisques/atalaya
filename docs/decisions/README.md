@@ -9,3 +9,4 @@
 | [0005](0005-stack-from-scaffold.md)                            | The stack is the one of scaffold, with REST, MCP and a worker              |
 | [0006](0006-deployed-on-the-homelab.md)                        | Atalaya runs on the homelab, on Kubernetes, and only its webhook is public |
 | [0007](0007-the-worker-owns-the-event-log.md)                  | The worker owns the event log, and finds by itself what to import          |
+| [0008](0008-the-sync-reads-the-whole-history-again.md)         | The sync reads the whole history again every hour                          |

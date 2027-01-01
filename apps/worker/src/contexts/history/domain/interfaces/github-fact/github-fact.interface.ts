@@ -45,6 +45,18 @@ export type IGithubFactChange =
   | { kind: "ready-for-review"; details: Record<string, never> }
   | { kind: "converted-to-draft"; details: Record<string, never> }
   | { kind: "renamed"; details: { from: string; to: string } }
+  | {
+      kind: "status-changed";
+      details: {
+        /** The id is the one of REST and of the webhooks. */
+        status: { id: string; name: string } | null;
+        /**
+         * Deduced from the current status: `happenedAt` is when it was read,
+         * and `actor` is null.
+         */
+        inferred: boolean;
+      };
+    }
   | { kind: "labeled" | "unlabeled"; details: { id: string; name: string } }
   | { kind: "assigned" | "unassigned"; details: { login: string } }
   | { kind: "milestoned" | "demilestoned"; details: { title: string } }

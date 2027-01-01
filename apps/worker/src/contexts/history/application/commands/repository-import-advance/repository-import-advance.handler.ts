@@ -9,6 +9,7 @@ import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import { Inject } from "@nestjs/common";
 import { CLOCK_TOKEN } from "@/core/clock/clock-token.constants";
 import { IMPORT_FAILURE_DELAY_MS } from "@/contexts/history/application/constants/import-failure-delay-ms/import-failure-delay-ms.constants";
+import { SYNC_INTERVAL_MS } from "@/contexts/history/application/constants/sync-interval-ms/sync-interval-ms.constants";
 import {
   GITHUB_HISTORY_PORT_TOKEN,
   type IGithubHistoryPort,
@@ -62,7 +63,10 @@ export class RepositoryImportAdvanceHandler implements ICommandHandler<Repositor
 
   async execute(): Promise<IRepositoryImportAdvanceResult> {
     const now = this.clock.now();
-    const externalId = await this.imports.findNextPendingExternalId(now);
+    const externalId = await this.imports.findNextPendingExternalId(
+      now,
+      new Date(now.getTime() - SYNC_INTERVAL_MS),
+    );
     if (!externalId) return { id: null };
     const repositoryImport =
       (await this.imports.findByExternalId(externalId)) ??
@@ -74,6 +78,8 @@ export class RepositoryImportAdvanceHandler implements ICommandHandler<Repositor
         )
         .withCreatedAt(new DateValueObject(now))
         .build();
+    // The sync is the import again.
+    if (repositoryImport.completedAt) repositoryImport.restart();
 
     let page: IGithubHistoryPortResult;
     try {

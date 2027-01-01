@@ -49,8 +49,8 @@ describe("History import (e2e)", () => {
   const ids: number[] = [];
   /** Rows that keep the repositories of others out of these tests. */
   let others: string[] = [];
-  /** The imports of others that were not finished, as they were. */
-  let unfinished: { id: string; postponed_until: Date | null }[] = [];
+  /** The imports of others, as they were. */
+  let imports: { id: string; postponed_until: Date | null }[] = [];
   let github: Awaited<ReturnType<typeof startFakeGithub>>;
   let queue: ReturnType<typeof openQueue>;
   let app: INestApplication;
@@ -132,12 +132,10 @@ describe("History import (e2e)", () => {
           returning external_id`,
       )
     ).map(({ external_id }) => external_id);
-    unfinished = await sql(
-      "select id, postponed_until from repository_import where completed_at is null",
-    );
+    // A finished one is pending again after an hour: all are postponed.
+    imports = await sql("select id, postponed_until from repository_import");
     await sql(
-      `update repository_import set postponed_until = now() + interval '1 hour'
-        where completed_at is null`,
+      "update repository_import set postponed_until = now() + interval '1 hour'",
     );
   });
 
@@ -152,7 +150,7 @@ describe("History import (e2e)", () => {
       [...own, ...others],
     ]);
     await sql("delete from tracked_repository where external_id in (?)", [own]);
-    for (const { id, postponed_until } of unfinished) {
+    for (const { id, postponed_until } of imports) {
       await sql(
         "update repository_import set postponed_until = ? where id = ?",
         [postponed_until, id],
@@ -211,6 +209,55 @@ describe("History import (e2e)", () => {
 
     expect(asked(id)).toHaveLength(14);
     await expect(positions()).resolves.toEqual(before);
+  });
+
+  it("reads a repository again an hour after its import finished", async () => {
+    const id = await track();
+    await importAll();
+    github.changed.add(id);
+    const finishedAgo = (age: string) =>
+      sql(
+        `update repository_import set completed_at = now() - ?::interval
+          where external_id = ?`,
+        [age, String(id)],
+      );
+
+    await finishedAgo("59 minutes");
+    await importAll();
+    expect(asked(id)).toHaveLength(7);
+
+    await finishedAgo("61 minutes");
+    const start = Date.now();
+    await importAll();
+
+    expect(asked(id)).toHaveLength(14);
+    const synced = await facts(id);
+    const added = synced.filter((fact) => !FACTS.includes(fact));
+    expect(added).toEqual([
+      "issue/2 linked:2026-01-06T10:00:00.000Z:{id}/pull-request/3",
+      expect.stringMatching(/^issue\/2 status-changed:.+:2$/),
+    ]);
+    expect(synced).toHaveLength(FACTS.length + added.length);
+    const [status] = await sql<{
+      event: { data: { details: object; happenedAt: string; actor: null } };
+    }>(
+      `select event from stored_events
+        where stream like ? and event->'data'->>'kind' = 'status-changed'`,
+      [streamsOf(id)],
+    );
+    expect(status!.event.data).toMatchObject({
+      details: { status: { id: "2", name: "In progress" }, inferred: true },
+      actor: null,
+    });
+    const readAt = Date.parse(status!.event.data.happenedAt);
+    expect(readAt).toBeGreaterThanOrEqual(start);
+    expect(readAt).toBeLessThanOrEqual(Date.now());
+
+    await finishedAgo("61 minutes");
+    await importAll();
+
+    expect(asked(id)).toHaveLength(21);
+    await expect(facts(id)).resolves.toEqual(synced);
   });
 
   it("ends with the same facts after GitHub fails in the middle", async () => {
