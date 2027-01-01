@@ -5,6 +5,9 @@ import { defineConfig, devices } from "@playwright/test";
 // Where `preview` of the web app listens, and where its proxy sends `/api`.
 const WEB_URL = "http://localhost:4173";
 const API_URL = "http://localhost:3000";
+// The fake of `fake-github.ts`, which the API reads the repositories from.
+const GITHUB_PORT = "4010";
+const GITHUB_API_URL = `http://127.0.0.1:${GITHUB_PORT}`;
 // The API asks for the key of a GitHub App: a new one, which no App has.
 const GITHUB_APP_PRIVATE_KEY = Buffer.from(
   generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({
@@ -22,6 +25,13 @@ export default defineConfig({
   // development one.
   webServer: [
     {
+      name: "github",
+      command: "node fake-github.ts",
+      url: `${GITHUB_API_URL}/app/installations`,
+      env: { PORT: GITHUB_PORT },
+      reuseExistingServer: false,
+    },
+    {
       name: "api",
       command:
         "docker compose -f ../api/docker-compose.yml up -d --wait && pnpm --filter @repo/api db:migrate && pnpm --filter @repo/api start",
@@ -38,6 +48,7 @@ export default defineConfig({
         AUTH_REDIRECT_URI: `${WEB_URL}/auth/callback`,
         GITHUB_APP_ID: "1",
         GITHUB_APP_PRIVATE_KEY,
+        GITHUB_API_URL,
       },
       reuseExistingServer: false,
       // The first time it downloads the images.

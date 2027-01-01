@@ -26,8 +26,11 @@ and runs the tests. Then it stops the apps, and leaves both containers running.
 The variables of the API are in `playwright.config.ts`, and win over the ones of
 its `.env`.
 
-- **Stop `pnpm dev` first.** The tests run against the builds, on the ports 3000 and
-  4173, and fail if something else uses them.
+The API does not call GitHub: `fake-github.ts` answers as it, on the port 4010,
+with made-up repositories.
+
+- **Stop `pnpm dev` first.** The tests run against the builds, on the ports 3000,
+  4010 and 4173, and fail if something else uses them.
 - **`Caddyfile` is not tested.** `vite preview` serves the web app, with
   [the same proxy as in development](../web/README.md#the-api-proxy).
 

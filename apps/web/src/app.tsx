@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router";
+import { RepositoryListScreen } from "@/contexts/repositories/screens/repository-list/repository-list.screen";
 import {
   DependenciesProvider,
   type IDependencies,
@@ -20,6 +21,10 @@ export function App({ dependencies, queryClient }: IAppProps) {
           <Routes>
             <Route element={<RootLayout />}>
               <Route index element={null} />
+              <Route
+                path="settings/repositories"
+                element={<RepositoryListScreen />}
+              />
             </Route>
           </Routes>
         </BrowserRouter>

@@ -34,6 +34,14 @@ pnpm --filter @repo/web test         # unit tests, no API
 
 The tests with the real API, in a browser, are in [`apps/e2e`](../e2e/README.md).
 
+## Repositories
+
+"Settings" in the header, for a signed in user, opens `/settings/repositories`:
+the [repositories](../api/README.md#repositories) that the GitHub App sees, where
+they are activated and deactivated. The API gives them all at once, so the app
+filters, searches and pages them. Start the API with
+[a GitHub App](../api/README.md#github-app) to see them.
+
 ## The `/api` proxy
 
 The browser calls `/api/...`, and Vite (`dev` and `preview`) sends it to

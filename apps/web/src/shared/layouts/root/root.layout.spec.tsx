@@ -53,4 +53,21 @@ describe("RootLayout", () => {
     render(view(fakeSession({ status: "signed-out" })));
     expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
+
+  it("links to the settings only with a session", () => {
+    const view = (session: ReturnType<typeof fakeSession>) => (
+      <TestProviders dependencies={{ session }}>
+        <RootLayout />
+      </TestProviders>
+    );
+    const signedIn = render(view(fakeSession()));
+
+    expect(
+      screen.getByRole("link", { name: "Settings" }).getAttribute("href"),
+    ).toBe("/settings/repositories");
+
+    signedIn.unmount();
+    render(view(fakeSession({ status: "signed-out" })));
+    expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
+  });
 });
