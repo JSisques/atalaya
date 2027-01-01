@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Atalaya">
+  <!-- A watchtower whose body is the three columns of a board; the short one leaves the door. -->
+  <path fill="#171717" d="M0 0h1024v1024H0z"/>
+  <path fill="#fafafa" d="M232 208h144v96h64v-96h144v96h64v-96h144v212H232zM288 456h128v360H288zM448 456h128v184H448zM608 456h128v360H608z"/>
+</svg>
