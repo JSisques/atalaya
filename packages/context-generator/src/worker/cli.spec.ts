@@ -30,6 +30,10 @@ EXPOSE 3001
   "apps/worker/src/core/config/port.ts": `const DEFAULT_PORT = 3001;
 export const port = process.env["WORKER_PORT"] ?? DEFAULT_PORT;
 `,
+  "apps/worker/src/core/database/mikro-orm.config.ts": `// The event log is an entity of the kit, so no file of the app has it.
+import { StoredEventEntity } from "@jsisques/nestjs-kit/mikro-orm";
+export default { entities: ["dist/**/*.entity.js", StoredEventEntity] };
+`,
   "apps/worker/src/core/worker/worker-name.constants.ts": `export const WORKER_NAME = "worker";
 `,
   "apps/worker/src/contexts/contexts.module.ts": "NoteReportsModule;\n",
@@ -169,6 +173,11 @@ EXPOSE 3003
     assert.match(
       app["src/core/worker/worker-name.constants.ts"]!,
       /"example-worker"/,
+    );
+    // The event log is only of the first worker.
+    assert.equal(
+      app["src/core/database/mikro-orm.config.ts"],
+      `export default { entities: ["dist/**/*.entity.js"] };\n`,
     );
     // The Redis is the one of the first worker.
     assert.match(

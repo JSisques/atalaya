@@ -30,12 +30,15 @@ pnpm --filter @repo/worker start
 The app fails at startup when one is missing or invalid. The error never shows a
 URL.
 
-| Variable                      | Required | Meaning                                               |
-| ----------------------------- | -------- | ----------------------------------------------------- |
-| `DATABASE_URL`                | yes      | `postgres://` or `postgresql://` URL                  |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | no       | Turns on the [traces](#traces) and says where they go |
-| `REDIS_URL`                   | yes      | `redis://` or `rediss://` URL                         |
-| `WORKER_PORT`                 | no       | Port of the health checks, `3001` by default          |
+| Variable                      | Required | Meaning                                                                         |
+| ----------------------------- | -------- | ------------------------------------------------------------------------------- |
+| `DATABASE_URL`                | yes      | `postgres://` or `postgresql://` URL                                            |
+| `GITHUB_API_URL`              | no       | URL of the API of GitHub. Only the tests set it                                 |
+| `GITHUB_APP_ID`               | yes      | Id of the [GitHub App](../api/README.md#github-app), the same one as in the API |
+| `GITHUB_APP_PRIVATE_KEY`      | yes      | Its private key, in PEM and then in base64, in one line                         |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | no       | Turns on the [traces](#traces) and says where they go                           |
+| `REDIS_URL`                   | yes      | `redis://` or `rediss://` URL                                                   |
+| `WORKER_PORT`                 | no       | Port of the health checks, `3001` by default                                    |
 
 `dev`, `start` and `db:*` also read them from `apps/worker/.env`, if it exists. A
 variable that is already in the environment wins. Git ignores that file, and the
@@ -61,6 +64,48 @@ pnpm --filter @repo/worker test:e2e     # the real app against PostgreSQL and Re
 `test:e2e` needs the migrations applied. Without variables it uses the compose
 services. It always uses the Redis database 15, so that it does not take the jobs of
 `pnpm dev`.
+
+## Import of the history
+
+When a repository is activated, the worker stores what already happened in it as
+events, so the metrics do not start at zero. Nothing has to be asked: a job looks
+every minute for active repositories whose import is not finished.
+
+| From                          | Events                                                                                                                                                   |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Issues and their timeline     | Opened, closed and why, reopened, renamed, labels, assignees, milestones, parent issue, what blocks it, references, and the pull requests linked by hand |
+| Pull requests                 | Opened, merged with its lines, closed, reopened, renamed, draft or ready, labels, assignees, milestones, references and links                            |
+| Commits of the default branch | Each one with its author, its lines and how many parents it has                                                                                          |
+| Releases and tags             | Each published release and each tag                                                                                                                      |
+
+- **Each fact is stored once.** Each issue, pull request, commit, release and tag
+  has a timeline in `stored_events`, and a fact has a key inside it, such as
+  `merged`. Reading the history again
+  gives the same key ([ADR-0007](../../docs/decisions/0007-the-worker-owns-the-event-log.md)).
+- **It can be cut at any moment.** It reads one page at a time, and stores its
+  facts and where it was, in `repository_import`, in one transaction.
+- **When GitHub limits the requests, it waits** until the time that GitHub says,
+  and sends none meanwhile. After any other failure of GitHub it logs it, and tries
+  that repository again 10 minutes later.
+- **Deactivating a repository stops its import**, and activating it again continues
+  it. A finished import does not run again.
+
+### What GitHub does not let us recover
+
+- **The changes of status of an issue** (`Backlog`, `In progress`...). GitHub gives
+  the current one, but not when it changed or who did it.
+- **What was deleted:** issues, releases, tags and comments.
+- **The commits that a force push removed** from the default branch.
+- **Who created a tag that is not annotated, and when.** The date is the one of its
+  commit.
+- **The old names of a label:** an event has its current name.
+- **The old base and head branches of a pull request:** the event of its opening has
+  the last ones.
+- **A parent, a blocker or an assignee that no longer exists.** That event is left
+  out.
+
+The comments, the reviews and the texts of the issues can be read, but nothing uses
+them yet, so they are not imported.
 
 ## How a job runs
 
@@ -267,6 +312,7 @@ src/
     core.module.ts      the technical setup of the app
   contexts/
     contexts.module.ts  the list of the contexts
+    history/            the event log and the import of each repository
 test/           end-to-end specs
 ```
 

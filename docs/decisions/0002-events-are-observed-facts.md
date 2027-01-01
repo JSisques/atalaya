@@ -8,7 +8,7 @@
 - Atalaya stores what happened in GitHub as events, and builds every table the dashboard reads from them. A projection can be deleted and rebuilt.
 - A write goes to GitHub first. The event is stored when GitHub reports the change.
 - Each GitHub entity (an issue, a pull request, a commit) is a stream of the `IEventStore` of ddd-kit.
-- A fact has its own key, such as repository + pull request + `merged`. The webhook, the import and the sync build the same key, so the fact is stored once.
+- A fact has its own key, such as repository + pull request + `merged`. The webhook, the import and the sync build the same key, so the fact is stored once. [ADR-0007](0007-the-worker-owns-the-event-log.md) says how.
 - A periodic sync compares GitHub with the stored state and adds what is missing.
 
 ## Context

@@ -18,7 +18,15 @@ export default [
       "turbo/no-undeclared-env-vars": [
         "warn",
         {
-          allowList: ["NODE_ENV", "WORKER_PORT", "DATABASE_URL", "REDIS_URL"],
+          allowList: [
+            "NODE_ENV",
+            "WORKER_PORT",
+            "DATABASE_URL",
+            "REDIS_URL",
+            "GITHUB_APP_ID",
+            "GITHUB_APP_PRIVATE_KEY",
+            "GITHUB_API_URL",
+          ],
         },
       ],
     },

@@ -50,6 +50,11 @@ spec:
                 secretKeyRef:
                   name: atalaya
                   key: REDIS_URL
+            - name: GITHUB_APP_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: atalaya
+                  key: GITHUB_APP_PRIVATE_KEY
           livenessProbe:
             httpGet:
               path: /health/live
