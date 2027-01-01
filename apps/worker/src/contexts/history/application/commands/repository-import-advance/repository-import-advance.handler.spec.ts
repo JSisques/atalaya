@@ -1,4 +1,5 @@
 import type { ILogger } from "@jsisques/ddd-kit/application";
+import { DateValueObject } from "@jsisques/ddd-kit/domain";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { IGithubHistoryPort } from "@/contexts/history/application/ports/github-history/github-history.port";
 import type { RepositoryImportAggregate } from "@/contexts/history/domain/aggregates/repository-import/repository-import.aggregate";
@@ -8,6 +9,7 @@ import { TimelineBuilderFactory } from "@/contexts/history/domain/builders/timel
 import { GithubRateLimitedException } from "@/contexts/history/domain/exceptions/github-rate-limited/github-rate-limited.exception";
 import { GithubUnavailableException } from "@/contexts/history/domain/exceptions/github-unavailable/github-unavailable.exception";
 import type { IGithubFact } from "@/contexts/history/domain/interfaces/github-fact/github-fact.interface";
+import { RepositoryImportCollectionValueObject } from "@/contexts/history/domain/value-objects/repository-import-collection/repository-import-collection.vo";
 import { RepositoryImportExternalIdValueObject } from "@/contexts/history/domain/value-objects/repository-import-external-id/repository-import-external-id.vo";
 import { RepositoryImportAdvanceHandler } from "./repository-import-advance.handler";
 
@@ -64,7 +66,10 @@ describe("RepositoryImportAdvanceHandler", () => {
 
     await expect(execute()).resolves.toEqual({ id: null });
 
-    expect(findNext).toHaveBeenCalledWith(NOW);
+    expect(findNext).toHaveBeenCalledWith(
+      NOW,
+      new Date("2026-01-01T23:00:00Z"),
+    );
     expect(readPage).not.toHaveBeenCalled();
     expect(saveImport).not.toHaveBeenCalled();
   });
@@ -82,6 +87,33 @@ describe("RepositoryImportAdvanceHandler", () => {
       collection: "issues",
       cursor: "next",
       createdAt: NOW.toISOString(),
+    });
+  });
+
+  it("reads a completed import again from its first page", async () => {
+    const completed = new RepositoryImportBuilderFactory()
+      .create()
+      .withExternalId(new RepositoryImportExternalIdValueObject("42"))
+      .withCollection(new RepositoryImportCollectionValueObject("tags"))
+      .withCreatedAt(new DateValueObject(new Date("2026-01-01T00:00:00Z")))
+      .build();
+    completed.advance(
+      null,
+      new DateValueObject(new Date("2026-01-01T22:00:00Z")),
+    );
+    findByExternalId.mockResolvedValue(completed);
+
+    await execute();
+
+    expect(readPage).toHaveBeenCalledWith({
+      repositoryId: "42",
+      collection: "issues",
+      cursor: null,
+    });
+    expect(saved()).toMatchObject({
+      collection: "issues",
+      cursor: "next",
+      completedAt: null,
     });
   });
 

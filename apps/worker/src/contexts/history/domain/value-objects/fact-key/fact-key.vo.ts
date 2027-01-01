@@ -38,6 +38,10 @@ export class FactKeyValueObject extends StringValueObject {
       case "ready-for-review":
       case "converted-to-draft":
         return new FactKeyValueObject(`${fact.kind}:${at()}`);
+      case "status-changed":
+        return new FactKeyValueObject(
+          `${fact.kind}:${at()}:${fact.details.status?.id ?? "none"}`,
+        );
       // Several of these can happen in one second.
       case "renamed":
         return new FactKeyValueObject(

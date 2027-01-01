@@ -113,6 +113,17 @@ describe("FactKeyValueObject", () => {
       { kind: "unlinked", details: { source: other } },
       `unlinked:${at}:42/pull-request/9`,
     ],
+    [
+      {
+        kind: "status-changed",
+        details: { status: { id: "0", name: "Backlog" }, inferred: true },
+      },
+      `status-changed:${at}:0`,
+    ],
+    [
+      { kind: "status-changed", details: { status: null, inferred: false } },
+      `status-changed:${at}:none`,
+    ],
   ])("builds the key of %j", (change, key) => {
     expect(keyOf(change)).toBe(key);
   });

@@ -123,7 +123,7 @@ const OLDEST_FIRST = "orderBy: {field: CREATED_AT, direction: ASC}";
 
 const ISSUES_QUERY = ofRepository(
   `issues(first: 25, after: $cursor, ${OLDEST_FIRST}) {
-    ${PAGE_INFO} nodes { ${ITEM} ${timeline(ISSUE_TIMELINE)} }
+    ${PAGE_INFO} nodes { ${ITEM} status { name } ${timeline(ISSUE_TIMELINE)} }
   }`,
 );
 const PULL_REQUESTS_QUERY = ofRepository(
@@ -263,6 +263,9 @@ const item = z.object({
   author: actor,
   timelineItems: connection(timelineItem),
 });
+const issue = item.extend({
+  status: z.object({ name: z.string() }).nullable(),
+});
 const pullRequest = item.extend({
   isDraft: z.boolean(),
   baseRefName: z.string(),
@@ -274,6 +277,7 @@ const pullRequest = item.extend({
   deletions: z.int(),
 });
 type Item = z.infer<typeof item>;
+type Issue = z.infer<typeof issue>;
 type PullRequest = z.infer<typeof pullRequest>;
 
 const commit = z.object({
@@ -321,6 +325,7 @@ const tokenSchema = z.object({
   expires_at: z.iso.datetime({ offset: true }),
 });
 const repositorySchema = z.object({ node_id: z.string() });
+const statusesSchema = z.array(z.object({ id: z.int(), name: z.string() }));
 
 // Facts
 
@@ -503,7 +508,12 @@ function firstTitle({ title, timelineItems }: Item): string {
   return renamed?.previousTitle ?? title;
 }
 
-function issueFacts(repositoryId: string, issue: Item): IGithubFact[] {
+function issueFacts(
+  repositoryId: string,
+  issue: Issue,
+  status: { id: string; name: string } | null,
+  readAt: string,
+): IGithubFact[] {
   const subject: IGithubSubject = {
     repositoryId,
     type: "issue",
@@ -518,6 +528,13 @@ function issueFacts(repositoryId: string, issue: Item): IGithubFact[] {
       actor: toActor(issue.author),
     },
     ...timelineFacts(issue.timelineItems.nodes, subject),
+    {
+      kind: "status-changed",
+      details: { status, inferred: true },
+      subject,
+      happenedAt: readAt,
+      actor: null,
+    },
   ];
 }
 
@@ -672,15 +689,20 @@ export class HistoryGithubAdapter implements IGithubHistoryPort {
     const variables = { id: await this.nodeId(repositoryId), cursor };
     switch (collection) {
       case "issues": {
+        // Before the request: a later change is newer than this status.
+        const readAt = new Date().toISOString();
         const { issues } = await this.query(
           ISSUES_QUERY,
           variables,
-          ofNode({ issues: connection(item) }),
+          ofNode({ issues: connection(issue) }),
         );
+        const statusOf = await this.statuses(repositoryId, issues.nodes);
         const facts: IGithubFact[] = [];
-        for (const issue of issues.nodes) {
-          await this.readRest(issue, "Issue", ISSUE_TIMELINE);
-          facts.push(...issueFacts(repositoryId, issue));
+        for (const found of issues.nodes) {
+          await this.readRest(found, "Issue", ISSUE_TIMELINE);
+          facts.push(
+            ...issueFacts(repositoryId, found, statusOf(found), readAt),
+          );
         }
         return page(issues, facts);
       }
@@ -740,6 +762,36 @@ export class HistoryGithubAdapter implements IGithubHistoryPort {
         );
       }
     }
+  }
+
+  /**
+   * Gives the status of an issue with its REST id, the one of the webhooks:
+   * GraphQL has another.
+   */
+  private async statuses(repositoryId: string, issues: Issue[]) {
+    const ids = new Map<string, string>();
+    if (issues.some(({ status }) => status)) {
+      const token = await this.installationToken();
+      const statuses = await this.request(
+        "rest",
+        "GET",
+        `/repositories/${encodeURIComponent(repositoryId)}/planning-statuses`,
+        token,
+        statusesSchema,
+      );
+      for (const { id, name } of statuses) ids.set(name, String(id));
+    }
+    return ({ status }: Issue) => {
+      if (!status) return null;
+      const id = ids.get(status.name);
+      // The page is tried again later.
+      if (id === undefined) {
+        throw new GithubUnavailableException({
+          cause: new Error("GitHub does not list the status of an issue"),
+        });
+      }
+      return { id, name: status.name };
+    };
   }
 
   /** Adds to the item the timeline that did not fit in its page. */

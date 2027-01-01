@@ -14,13 +14,18 @@ export interface ITimelineProps {
 /** What happened to one subject of GitHub, each fact once. */
 export class TimelineAggregate extends EventSourcedAggregateRoot<TimelineIdValueObject> {
   private readonly keys = new Set<string>();
+  /** The one of the latest status fact: facts arrive out of order. */
+  private status?: { id: string | null; at: number };
 
   /** Only `TimelineBuilder` calls it. */
   constructor(props: ITimelineProps) {
     super(props.id);
   }
 
-  /** Records nothing when it already has the fact. */
+  /**
+   * Records nothing when it already has the fact, or when an inferred status is
+   * not a change.
+   */
   observe(fact: IGithubFact): void {
     const id = TimelineIdValueObject.of(fact.subject);
     if (!id.equals(this.id)) {
@@ -29,11 +34,26 @@ export class TimelineAggregate extends EventSourcedAggregateRoot<TimelineIdValue
       );
     }
     const key = FactKeyValueObject.of(fact).value;
-    if (this.keys.has(key)) return;
+    if (this.keys.has(key) || this.isNoChange(fact)) return;
     this.apply(FactObservedEvent, { ...fact, key });
   }
 
   protected handleChange(event: DomainEvent): void {
-    this.keys.add((event as FactObservedEvent).data.key);
+    const { data } = event as FactObservedEvent;
+    this.keys.add(data.key);
+    if (data.kind !== "status-changed") return;
+    const at = Date.parse(data.happenedAt);
+    if (!this.status || at >= this.status.at) {
+      this.status = { id: data.details.status?.id ?? null, at };
+    }
+  }
+
+  private isNoChange(fact: IGithubFact): boolean {
+    if (fact.kind !== "status-changed" || !fact.details.inferred) return false;
+    return (
+      (fact.details.status?.id ?? null) === (this.status?.id ?? null) ||
+      (this.status !== undefined &&
+        this.status.at > Date.parse(fact.happenedAt))
+    );
   }
 }

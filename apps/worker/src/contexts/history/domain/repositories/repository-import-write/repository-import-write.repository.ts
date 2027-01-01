@@ -14,8 +14,13 @@ export interface IRepositoryImportWriteRepository extends IWriteRepository<
   findByExternalId(
     externalId: RepositoryImportExternalIdValueObject,
   ): Promise<RepositoryImportAggregate | null>;
-  /** The oldest active tracked repository with pages that can be read now. */
+  /**
+   * The next active tracked repository with pages that can be read now: one
+   * whose import is not finished, or finished at `completedBefore` or earlier.
+   * The unfinished ones go first, oldest first.
+   */
   findNextPendingExternalId(
     now: Date,
+    completedBefore: Date,
   ): Promise<RepositoryImportExternalIdValueObject | null>;
 }

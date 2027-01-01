@@ -34,11 +34,43 @@ describe("RepositoryImportWriteMikroOrmRepository", () => {
   it("gives the id of the next pending repository, or null", async () => {
     find.mockResolvedValueOnce([{ externalId: "42" }]).mockResolvedValue([]);
 
-    const found = await repository.findNextPendingExternalId(new Date());
+    const found = await repository.findNextPendingExternalId(
+      new Date(),
+      new Date(),
+    );
 
     expect(found?.value).toBe("42");
     await expect(
-      repository.findNextPendingExternalId(new Date()),
+      repository.findNextPendingExternalId(new Date(), new Date()),
     ).resolves.toBeNull();
+  });
+
+  it("asks for the unfinished and the old imports, the unfinished first", async () => {
+    const now = new Date("2026-01-02T00:00:00Z");
+    const completedBefore = new Date("2026-01-01T23:00:00Z");
+    find.mockResolvedValueOnce([]);
+
+    await repository.findNextPendingExternalId(now, completedBefore);
+
+    expect(find).toHaveBeenLastCalledWith(
+      expect.anything(),
+      {
+        $and: [
+          {
+            $or: [
+              { completedAt: null },
+              { completedAt: { $lte: completedBefore } },
+            ],
+          },
+          {
+            $or: [{ postponedUntil: null }, { postponedUntil: { $lte: now } }],
+          },
+        ],
+      },
+      {
+        orderBy: [{ completedAt: "asc nulls first" }, { trackedAt: "asc" }],
+        limit: 1,
+      },
+    );
   });
 });

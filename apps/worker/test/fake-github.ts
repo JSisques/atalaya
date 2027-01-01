@@ -48,6 +48,12 @@ const connection = (nodes: object[], page: number, pages: number) => ({
 
 const timeline = (...nodes: object[]) => connection(nodes, 0, 1);
 
+/** The planning statuses of every repository, as REST gives them. */
+const STATUSES = [
+  { id: 0, name: "Backlog", category: "backlog" },
+  { id: 2, name: "In progress", category: "started" },
+];
+
 const issue = (number: number, ...events: object[]) => ({
   id: `I_${number}`,
   number,
@@ -56,6 +62,7 @@ const issue = (number: number, ...events: object[]) => ({
   createdAt: at(1),
   author: ana,
   timelineItems: timeline(...events),
+  status: null as { name: string } | null,
 });
 
 const commit = (oid: string) => ({
@@ -67,8 +74,14 @@ const commit = (oid: string) => ({
   author: { name: "Ana", user: ana },
 });
 
-/** The same history for every repository, with two pages where it says. */
-function answerPage({ repositoryId, collection, page }: IPageRequest) {
+/**
+ * The same history for every repository, with two pages where it says. A changed
+ * one has its issue 2 in progress and linked by hand to the pull request.
+ */
+function answerPage(
+  { repositoryId, collection, page }: IPageRequest,
+  changed: boolean,
+) {
   const repository = { databaseId: repositoryId };
   switch (collection) {
     case "issues": {
@@ -88,13 +101,27 @@ function answerPage({ repositoryId, collection, page }: IPageRequest) {
           closer: { __typename: "PullRequest", number: 3, repository },
         },
       );
-      const second = issue(2, {
-        __typename: "CrossReferencedEvent",
-        createdAt: at(2),
+      const link = {
+        __typename: "ConnectedEvent",
+        createdAt: at(6),
         actor: ana,
-        willCloseTarget: false,
-        source: { __typename: "Issue", number: 1, repository },
-      });
+        source: { __typename: "Issue", number: 2, repository },
+        subject: { __typename: "PullRequest", number: 3, repository },
+      };
+      const second = {
+        ...issue(
+          2,
+          {
+            __typename: "CrossReferencedEvent",
+            createdAt: at(2),
+            actor: ana,
+            willCloseTarget: false,
+            source: { __typename: "Issue", number: 1, repository },
+          },
+          ...(changed ? [link] : []),
+        ),
+        status: changed ? { name: "In progress" } : null,
+      };
       return { issues: connection([[first], [second]][page]!, page, 2) };
     }
     case "pull-requests":
@@ -175,6 +202,8 @@ export async function startFakeGithub() {
     url: "",
     /** The repositories of the installation, by their numeric id. */
     repositories: new Set<number>(),
+    /** The ones where something changed since the first read. */
+    changed: new Set<number>(),
     /** Every request, with the token ones. */
     requests: 0,
     /** The pages that were asked for. */
@@ -216,7 +245,8 @@ export async function startFakeGithub() {
       github.failure = undefined;
       return [failure.status, {}, failure.headers];
     }
-    return [200, { data: { node: answerPage(wanted) } }];
+    const changed = github.changed.has(wanted.repositoryId);
+    return [200, { data: { node: answerPage(wanted, changed) } }];
   };
 
   const answer = async (request: IncomingMessage): Promise<IAnswer> => {
@@ -226,14 +256,15 @@ export async function startFakeGithub() {
     github.requests += 1;
     // As GitHub, which asks for one.
     if (!headers["user-agent"]) return [403, {}];
-    const repository = /^\/repositories\/(\d+)$/.exec(pathname);
+    const repository = /^\/repositories\/(\d+)(\/planning-statuses)?$/.exec(
+      pathname,
+    );
     if (pathname === "/graphql" || repository) {
       if (!tokens.has(credential)) return [401, {}];
       if (!repository) return graphql(request);
       const id = Number(repository[1]);
-      return github.repositories.has(id)
-        ? [200, { node_id: `R_${id}` }]
-        : [404, {}];
+      if (!github.repositories.has(id)) return [404, {}];
+      return [200, repository[2] ? STATUSES : { node_id: `R_${id}` }];
     }
     if (!(await isApp(credential))) return [401, {}];
     if (method === "GET" && pathname === "/app/installations") {

@@ -66,4 +66,21 @@ describe("RepositoryImportAggregate", () => {
 
     expect(aggregate.toPrimitives().postponedUntil).toBeNull();
   });
+
+  it("restarts from the first page of the first collection", () => {
+    const aggregate = repositoryImport("tags");
+    aggregate.advance(null, now);
+    aggregate.advance(cursor("page-2"), now);
+    aggregate.postpone(at("2026-01-02T01:00:00Z"));
+
+    aggregate.restart();
+
+    expect(aggregate.toPrimitives()).toMatchObject({
+      collection: "issues",
+      cursor: null,
+      completedAt: null,
+      postponedUntil: null,
+      createdAt: "2026-01-01T00:00:00.000Z",
+    });
+  });
 });
