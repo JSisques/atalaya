@@ -1,3 +1,4 @@
 export interface ITrackedRepositoryDeactivateResult {
-  id: string;
+  /** Null when it was never activated. */
+  id: string | null;
 }

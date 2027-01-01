@@ -35,15 +35,17 @@ function setUp(existing: ReturnType<typeof stored> | null = null) {
   );
   return { handler, repository };
 }
-const activate = (id = "42") => new TrackedRepositoryActivateCommand({ id });
+const activate = (externalId = "42") =>
+  new TrackedRepositoryActivateCommand({ externalId });
 
 describe("TrackedRepositoryActivateHandler", () => {
   it("creates the row the first time, active", async () => {
     const { handler, repository } = setUp();
 
-    await expect(handler.execute(activate())).resolves.toEqual({ id: "42" });
+    const result = await handler.execute(activate());
 
     const [saved] = repository.save.mock.calls[0]!;
+    expect(result).toEqual({ id: saved.id.value });
     expect(saved.toPrimitives()).toEqual({
       id: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-7/),
       externalId: "42",

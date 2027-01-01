@@ -51,7 +51,7 @@ export class TrackedRepositoryController {
   @ApiProblems(400, 401, 403, 404, 409, 503)
   async activate(@Param("id") id: string): Promise<void> {
     await this.commandBus.dispatch(
-      new TrackedRepositoryActivateCommand({ id }),
+      new TrackedRepositoryActivateCommand({ externalId: id }),
     );
   }
 
@@ -63,7 +63,7 @@ export class TrackedRepositoryController {
   @ApiProblems(400, 401, 403, 409, 503)
   async deactivate(@Param("id") id: string): Promise<void> {
     await this.commandBus.dispatch(
-      new TrackedRepositoryDeactivateCommand({ id }),
+      new TrackedRepositoryDeactivateCommand({ externalId: id }),
     );
   }
 }

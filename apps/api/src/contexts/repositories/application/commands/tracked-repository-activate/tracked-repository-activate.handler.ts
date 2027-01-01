@@ -55,6 +55,6 @@ export class TrackedRepositoryActivateHandler implements ICommandHandler<Tracked
       trackedRepository.activate();
       await this.repository.save(trackedRepository);
     }
-    return { id };
+    return { id: trackedRepository.id.value };
   }
 }
