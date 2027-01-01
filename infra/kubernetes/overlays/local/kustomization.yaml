@@ -25,6 +25,8 @@ configMapGenerator:
       - AUTH_AUDIENCE=atalaya-api
       - AUTH_CLIENT_ID=atalaya-web
       - AUTH_REDIRECT_URI=http://localhost:8080/auth/callback
+      # No real App: the repositories answer that it is not connected.
+      - GITHUB_APP_ID=1
 
 patches:
   - path: provider.yaml

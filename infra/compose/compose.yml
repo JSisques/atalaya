@@ -115,6 +115,9 @@ services:
       AUTH_SCOPE: ${AUTH_SCOPE:-}
       AUTH_PERMISSIONS_CLAIM: ${AUTH_PERMISSIONS_CLAIM:-}
       AUTH_TENANT_CLAIM: ${AUTH_TENANT_CLAIM:-}
+      # The GitHub App. See README.md.
+      GITHUB_APP_ID: ${GITHUB_APP_ID:?set it in .env}
+      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:?set it in .env}
     # The time to stop. See apps/api/README.md.
     stop_grace_period: 30s
     # Loopback only: it serves plain HTTP, and tokens need HTTPS.

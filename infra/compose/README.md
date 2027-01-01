@@ -5,7 +5,7 @@ or are built on that server.
 
 ## Deploy
 
-You need Docker with Compose 2.24 or later and an [OpenID Connect provider](#the-provider). To build the images, also Git.
+You need Docker with Compose 2.24 or later, an [OpenID Connect provider](#the-provider) and a [GitHub App](#the-github-app). To build the images, also Git.
 
 1. On the server, go to the folder of the deployment. Run there every command of
    this page. The folder depends on the images:
@@ -35,7 +35,7 @@ You need Docker with Compose 2.24 or later and an [OpenID Connect provider](#the
    if you choose your own, use only letters and digits.
 
 3. [Register the app in your provider](#the-provider), and add its settings to
-   the same file.
+   the same file. Add also the ones of [the GitHub App](#the-github-app).
 
 4. Only for the published images, add to `.env` which ones, with the owner and the
    repository in lowercase:
@@ -101,6 +101,16 @@ The users can only use the web app at the address of `AUTH_REDIRECT_URI`. With t
 The optional `AUTH_SCOPE`, `AUTH_PERMISSIONS_CLAIM` and `AUTH_TENANT_CLAIM`
 depend on the provider: see
 [the claims](../../apps/api/README.md#claims).
+
+## The GitHub App
+
+The API reads the repositories as a [GitHub App](../../apps/api/README.md#github-app).
+Add to `.env` its id and its private key, the key in base64 and in one line:
+
+```sh
+GITHUB_APP_ID=123456
+GITHUB_APP_PRIVATE_KEY=the-key-in-base64
+```
 
 ## Reach the apps
 

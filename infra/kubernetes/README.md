@@ -46,6 +46,7 @@ about 4 GB of memory for Docker.
      --from-literal=DATABASE_URL="postgres://atalaya:$password@postgres:5432/atalaya"
      --from-literal=REDIS_URL=redis://redis:6379
      --from-literal=AUTH_CLIENT_SECRET=any
+     --from-literal=GITHUB_APP_PRIVATE_KEY="$(openssl genrsa 2048 | base64 | tr -d '\n')"
    )
    kubectl -n atalaya create secret generic atalaya "${secrets[@]}"
    ```
@@ -77,6 +78,9 @@ about 4 GB of memory for Docker.
    The [provider](../../apps/api/README.md#local-provider) **lets anyone sign in as
    anyone**: never use this overlay in a real cluster.
 
+   The key of the secret is a throwaway one, so the API answers that the
+   [GitHub App](../../apps/api/README.md#github-app) is not connected.
+
 To try a change, build and load the images again with another tag instead of
 `local`, set it in `newTag` of `overlays/local/kustomization.yaml` and run
 `deploy.sh`. With the same tag, the cluster sees nothing new. `kind delete cluster` removes everything.
@@ -86,7 +90,7 @@ CI does this deployment in each pull request, with
 
 ## Deploy to a real cluster
 
-You need, all reachable from the cluster, a PostgreSQL, a Redis that deletes nothing when it has no memory left, and a [provider](../compose/README.md#the-provider). You also need the
+You need, all reachable from the cluster, a PostgreSQL, a Redis that deletes nothing when it has no memory left, and a [provider](../compose/README.md#the-provider). You also need a [GitHub App](../../apps/api/README.md#github-app), and the
 [images of a release](../../README.md#releases).
 
 1. Copy `overlays/example/`, for example to `overlays/production/`, and change in its
@@ -95,7 +99,7 @@ You need, all reachable from the cluster, a PostgreSQL, a Redis that deletes not
    - `newName` of each image: the owner and the repository, in lowercase.
    - `newTag`: the version, without the `v`. It is in one place, the first one, and the
      others repeat it. The migrations use the image of their app.
-   - The `AUTH_*` of the provider.
+   - The `AUTH_*` of the provider, and `GITHUB_APP_ID`, the id of the GitHub App.
    - `count`: how many copies of the API run, each with its own connections to
      PostgreSQL. `web` has two, and accepts an entry like the one of `api`.
    - `namespace`, if you want another. The commands of this page use `atalaya`.
@@ -109,16 +113,17 @@ You need, all reachable from the cluster, a PostgreSQL, a Redis that deletes not
    kubectl -n atalaya create secret generic atalaya --from-env-file=/path/to/the/file
    ```
 
-   | Name                 | Required | Meaning                                                             |
-   | -------------------- | -------- | ------------------------------------------------------------------- |
-   | `DATABASE_URL`       | yes      | URL of PostgreSQL                                                   |
-   | `REDIS_URL`          | yes      | URL of Redis                                                        |
-   | `AUTH_CLIENT_SECRET` | yes      | Secret of the client of the provider                                |
-   | `METRICS_TOKEN`      | no       | Turns on the [metrics](../../apps/api/README.md#metrics) of the API |
+   | Name                     | Required | Meaning                                                             |
+   | ------------------------ | -------- | ------------------------------------------------------------------- |
+   | `DATABASE_URL`           | yes      | URL of PostgreSQL                                                   |
+   | `REDIS_URL`              | yes      | URL of Redis                                                        |
+   | `AUTH_CLIENT_SECRET`     | yes      | Secret of the client of the provider                                |
+   | `GITHUB_APP_PRIVATE_KEY` | yes      | Private key of the GitHub App, in base64 and in one line            |
+   | `METRICS_TOKEN`          | no       | Turns on the [metrics](../../apps/api/README.md#metrics) of the API |
 
    Without the URL of the database or of Redis, the deployment stops at the
    migrations.
-   Without the secret of the client, the API does not start.
+   Without the secret of the client or the key of the App, the API does not start.
 
 3. If the packages of the images are private, as GitHub can create them, give the
    cluster a token that has `read:packages`:

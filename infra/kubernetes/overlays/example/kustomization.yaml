@@ -28,3 +28,4 @@ configMapGenerator:
       - AUTH_AUDIENCE=atalaya-api
       - AUTH_CLIENT_ID=your-client
       - AUTH_REDIRECT_URI=https://app.example/auth/callback
+      - GITHUB_APP_ID=123456

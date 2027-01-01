@@ -44,6 +44,9 @@ wins. Git ignores that file, and the image does not have it.
 | `AUTH_SCOPE`                  | no       | Scopes of the sign in, with `openid`. `openid offline_access` by default                                 |
 | `AUTH_TENANT_CLAIM`           | no       | Claim with the tenant of the user, `tenant_id` by default                                                |
 | `DATABASE_URL`                | yes      | `postgres://` or `postgresql://` URL                                                                     |
+| `GITHUB_API_URL`              | no       | URL of the API of GitHub, `https://api.github.com` by default. Only the tests set it                     |
+| `GITHUB_APP_ID`               | yes      | Id of the [GitHub App](#github-app)                                                                      |
+| `GITHUB_APP_PRIVATE_KEY`      | yes      | Private key of the [GitHub App](#github-app), in PEM and then in base64, in one line                     |
 | `METRICS_TOKEN`               | no       | Turns on the [metrics](#metrics); reading them needs it                                                  |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no       | Turns on the [traces](#traces) and says where they go                                                    |
 | `PORT`                        | no       | Listening port, `3000` by default                                                                        |
@@ -77,6 +80,30 @@ pnpm --filter @repo/api test:e2e     # the real app against its services
 the variables of the services are unset, and leaves the rows it creates there.
 
 It needs no identity provider: `test/fake-provider.ts` starts one and signs the tokens.
+
+## GitHub App
+
+The API reads GitHub as a [GitHub App](https://docs.github.com/en/apps), through
+its REST API. What it can see comes from the permissions of the App, which are
+set in GitHub, and from the repositories of its installation. The App is private,
+so it has one installation at most.
+
+Download a private key of the App and write it in base64, in one line:
+
+```sh
+base64 < /path/to/the/key | tr -d '\n'
+```
+
+The app checks at startup that it is a RSA private key. It does not call GitHub
+until it needs to.
+
+To start it in local without the real App, set any `GITHUB_APP_ID`, such as `1`,
+and a throwaway key:
+
+```sh
+export GITHUB_APP_ID=1
+export GITHUB_APP_PRIVATE_KEY=$(openssl genrsa 2048 | base64 | tr -d '\n')
+```
 
 ## OpenAPI document
 

@@ -46,6 +46,11 @@ spec:
                 secretKeyRef:
                   name: atalaya
                   key: AUTH_CLIENT_SECRET
+            - name: GITHUB_APP_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: atalaya
+                  key: GITHUB_APP_PRIVATE_KEY
             # Without it the metrics are off.
             - name: METRICS_TOKEN
               valueFrom:
