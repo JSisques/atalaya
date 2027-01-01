@@ -747,6 +747,12 @@ describe("HistoryGithubAdapter", () => {
         NOW.getTime() + 60_000,
       ],
       [
+        "403 of a secondary limit with requests left",
+        () =>
+          json(secondary, 403, { ...exhausted, "x-ratelimit-remaining": "9" }),
+        NOW.getTime() + 60_000,
+      ],
+      [
         "a GraphQL error with nothing left",
         () => json({ errors: [{ type: "RATE_LIMITED" }] }, 200, exhausted),
         reset,

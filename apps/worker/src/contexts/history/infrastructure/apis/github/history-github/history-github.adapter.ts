@@ -907,7 +907,10 @@ export class HistoryGithubAdapter implements IGithubHistoryPort {
       throw unavailable(`${answered} with a body that is not JSON`);
     }
     // A partial answer is never used.
-    if (errors) throw unavailable(`${answered} with GraphQL errors`);
+    if (errors) {
+      const types = errors.map(({ type }) => type ?? "with no type").join(", ");
+      throw unavailable(`${answered} with GraphQL errors: ${types}`);
+    }
     const parsed = schema.safeParse(body);
     if (!parsed.success) {
       throw new GithubUnavailableException({ cause: parsed.error });
@@ -940,7 +943,11 @@ export class HistoryGithubAdapter implements IGithubHistoryPort {
     if (!refused && !limitedByGraphql) return;
 
     const given =
-      retryAfter !== null ? Date.now() + Number(retryAfter) * 1000 : reset;
+      retryAfter !== null
+        ? Date.now() + Number(retryAfter) * 1000
+        : exhausted
+          ? reset
+          : 0;
     // A date that passed, or none, would let the job ask again at once.
     const until = given > Date.now() ? given : Date.now() + MINUTE;
     // A secondary limit is one for both.

@@ -29,6 +29,8 @@
 ## Consequences
 
 - An import can take a minute to start.
+- The worker reads `tracked_repository`, a table of the API: a change in its columns has to reach the worker too.
+- Importing again does not replace the backups of the log: it can hold what GitHub no longer has.
 - [#6](https://github.com/JSisques/atalaya/issues/6) has to send the webhooks from the API to the worker, and needs Redis there.
 - The keys cannot change: a different key stores the old facts again.
 - The changes of status cannot be imported, because GitHub does not keep them. The sync ([#7](https://github.com/JSisques/atalaya/issues/7)) stores the current status, marked as inferred.

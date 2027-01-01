@@ -73,7 +73,7 @@ describe("FactKeyValueObject", () => {
     [{ kind: "reopened", details: {} }, `reopened:${at}`],
     [{ kind: "ready-for-review", details: {} }, `ready-for-review:${at}`],
     [{ kind: "converted-to-draft", details: {} }, `converted-to-draft:${at}`],
-    [{ kind: "renamed", details: { from: "a", to: "b" } }, `renamed:${at}`],
+    [{ kind: "renamed", details: { from: "a", to: "b" } }, `renamed:${at}:b`],
     [
       { kind: "labeled", details: { id: "L1", name: "bug" } },
       `labeled:${at}:L1`,

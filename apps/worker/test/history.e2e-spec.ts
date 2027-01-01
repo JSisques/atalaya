@@ -49,6 +49,8 @@ describe("History import (e2e)", () => {
   const ids: number[] = [];
   /** Rows that keep the repositories of others out of these tests. */
   let others: string[] = [];
+  /** The imports of others that were not finished, as they were. */
+  let unfinished: { id: string; postponed_until: Date | null }[] = [];
   let github: Awaited<ReturnType<typeof startFakeGithub>>;
   let queue: ReturnType<typeof openQueue>;
   let app: INestApplication;
@@ -130,6 +132,9 @@ describe("History import (e2e)", () => {
           returning external_id`,
       )
     ).map(({ external_id }) => external_id);
+    unfinished = await sql(
+      "select id, postponed_until from repository_import where completed_at is null",
+    );
     await sql(
       `update repository_import set postponed_until = now() + interval '1 hour'
         where completed_at is null`,
@@ -147,6 +152,12 @@ describe("History import (e2e)", () => {
       [...own, ...others],
     ]);
     await sql("delete from tracked_repository where external_id in (?)", [own]);
+    for (const { id, postponed_until } of unfinished) {
+      await sql(
+        "update repository_import set postponed_until = ? where id = ?",
+        [postponed_until, id],
+      );
+    }
     await app.close();
     await queue.remove();
     process.env["GITHUB_API_URL"] = url;
@@ -224,6 +235,26 @@ describe("History import (e2e)", () => {
     await retryNow(id);
     await importAll();
 
+    await expect(facts(id)).resolves.toEqual(FACTS);
+  });
+
+  it("stops when the repository is deactivated, and continues when it is activated", async () => {
+    const id = await track();
+    const activate = (active: boolean) =>
+      sql("update tracked_repository set active = ? where external_id = ?", [
+        active,
+        String(id),
+      ]);
+    await advance();
+
+    await activate(false);
+    await importAll();
+    expect(asked(id)).toHaveLength(1);
+
+    await activate(true);
+    await importAll();
+    // The page that it already had is not asked for again.
+    expect(asked(id)).toHaveLength(7);
     await expect(facts(id)).resolves.toEqual(FACTS);
   });
 
