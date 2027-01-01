@@ -54,6 +54,20 @@ describe("RootLayout", () => {
     expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
 
+  it("has no app header without a session, but keeps the controls", () => {
+    render(
+      <TestProviders
+        dependencies={{ session: fakeSession({ status: "signed-out" }) }}
+      >
+        <RootLayout />
+      </TestProviders>,
+    );
+
+    expect(screen.queryByRole("link", { name: "Atalaya" })).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Language" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Dark theme" })).toBeDefined();
+  });
+
   it("links to the settings only with a session", () => {
     const view = (session: ReturnType<typeof fakeSession>) => (
       <TestProviders dependencies={{ session }}>

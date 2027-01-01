@@ -15,14 +15,30 @@ export function RootLayout() {
   const { logger, session } = useDependencies();
   const status = useStore(session.store, (state) => state.status);
   const { reset } = useQueryErrorResetBoundary();
+  // Without a session there is no app header: only the controls, over the screen.
+  const signedIn = status === "signed-in";
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 p-4">
-      <header className="flex flex-wrap items-center gap-2 border-b pb-4">
-        <Link to="/" className="mr-auto text-lg font-semibold">
-          {t("app.name")}
-        </Link>
-        {status === "signed-in" && (
+    <div
+      className={
+        signedIn
+          ? "mx-auto flex max-w-3xl flex-col gap-6 p-4"
+          : "flex min-h-dvh flex-col gap-6 p-4"
+      }
+    >
+      <header
+        className={
+          signedIn
+            ? "flex flex-wrap items-center gap-2 border-b pb-4"
+            : "flex flex-wrap items-center justify-end gap-2"
+        }
+      >
+        {signedIn && (
+          <Link to="/" className="mr-auto text-lg font-semibold">
+            {t("app.name")}
+          </Link>
+        )}
+        {signedIn && (
           <nav aria-label={t("navigation.label")}>
             <NavLink
               to="/settings/repositories"
@@ -34,13 +50,13 @@ export function RootLayout() {
         )}
         <LanguageSelect />
         <ThemeToggle />
-        {status === "signed-in" && (
+        {signedIn && (
           <Button variant="outline" onClick={() => void session.signOut()}>
             {t("session.signOut")}
           </Button>
         )}
       </header>
-      <main>
+      <main className={signedIn ? undefined : "m-auto w-full max-w-90"}>
         <SessionGate>
           <ErrorBoundary
             logger={logger}

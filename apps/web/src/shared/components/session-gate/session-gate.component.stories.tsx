@@ -28,3 +28,17 @@ export function Restoring() {
 Restoring.parameters = {
   dependencies: { session: fakeSession({ status: "restoring" }) },
 };
+
+export function SessionEnded() {
+  return (
+    <SessionGate>
+      <p>The app</p>
+    </SessionGate>
+  );
+}
+
+SessionEnded.parameters = {
+  dependencies: {
+    session: fakeSession({ status: "signed-out", activity: { ended: true } }),
+  },
+};

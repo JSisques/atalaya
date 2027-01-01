@@ -11,7 +11,7 @@
  */
 
 export interface AuthorizationResponseDto {
-  /** The page of the provider to send the user to */
+  /** The page of GitHub to send the user to */
   url: string;
 }
 

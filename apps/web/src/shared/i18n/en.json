@@ -18,8 +18,25 @@
   },
   "session": {
     "restoring": "Signing in…",
-    "signIn": "Sign in",
-    "signOut": "Sign out"
+    "signIn": "Continue with GitHub",
+    "signOut": "Sign out",
+    "signingIn": "Signing in"
+  },
+  "signIn": {
+    "ended": {
+      "description": "Sign in again to continue.",
+      "title": "The session ended"
+    },
+    "notAllowed": {
+      "action": "Use another account",
+      "description": "Atalaya is only for its owner.",
+      "title": "This account cannot enter"
+    },
+    "tagline": "The work of your GitHub repositories in one place.",
+    "unavailable": {
+      "description": "You are not signed in. Try again in a moment.",
+      "title": "GitHub did not answer"
+    }
   },
   "themeToggle": {
     "dark": "Dark theme",

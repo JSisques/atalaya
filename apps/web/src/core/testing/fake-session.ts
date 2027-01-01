@@ -1,10 +1,10 @@
 import type { SessionState } from "@jsisques/react-kit/session";
 import { createStore } from "zustand/vanilla";
-import type { IAppSession, IFailure } from "@/core/session/app-session";
+import type { IActivity, IAppSession } from "@/core/session/app-session";
 
 export interface IFakeSession {
   readonly status?: SessionState["status"];
-  readonly failure?: IFailure;
+  readonly activity?: IActivity;
   readonly signIn?: () => Promise<void>;
   readonly signOut?: () => Promise<void>;
 }
@@ -12,7 +12,7 @@ export interface IFakeSession {
 /** A session for the specs and the stories, signed in unless it says so. */
 export function fakeSession({
   status = "signed-in",
-  failure = {},
+  activity = {},
   signIn = async () => {},
   signOut = async () => {},
 }: IFakeSession = {}): IAppSession {
@@ -24,7 +24,7 @@ export function fakeSession({
 
   return {
     store: createStore<SessionState>(() => state),
-    failure: createStore<IFailure>(() => failure),
+    activity: createStore<IActivity>(() => activity),
     start: async () => {},
     refresh: async () => status === "signed-in",
     signIn,

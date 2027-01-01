@@ -18,8 +18,25 @@
   },
   "session": {
     "restoring": "Iniciando sesión…",
-    "signIn": "Iniciar sesión",
-    "signOut": "Cerrar sesión"
+    "signIn": "Continuar con GitHub",
+    "signOut": "Cerrar sesión",
+    "signingIn": "Iniciando sesión"
+  },
+  "signIn": {
+    "ended": {
+      "description": "Vuelve a iniciar sesión para continuar.",
+      "title": "La sesión ha terminado"
+    },
+    "notAllowed": {
+      "action": "Usar otra cuenta",
+      "description": "Atalaya es solo para su propietario.",
+      "title": "Esta cuenta no puede entrar"
+    },
+    "tagline": "El trabajo de tus repositorios de GitHub en un solo lugar.",
+    "unavailable": {
+      "description": "No has iniciado sesión. Inténtalo de nuevo en un momento.",
+      "title": "GitHub no ha respondido"
+    }
   },
   "themeToggle": {
     "dark": "Tema oscuro",

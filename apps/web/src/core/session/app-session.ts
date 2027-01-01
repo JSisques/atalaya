@@ -10,14 +10,19 @@ import type {
   SessionControllerSignInV1Payload,
 } from "@/core/api/api.types";
 
-/** Where the provider sends the user back: the `AUTH_REDIRECT_URI` of the api. */
+/** Where GitHub sends the user back: the `AUTH_REDIRECT_URI` of the api. */
 const CALLBACK_PATH = "/auth/callback";
 const RETURN_TO_KEY = "auth.returnTo";
 
-/** What failed outside a screen, and how to try it again. */
-export interface IFailure {
+/** What happens to the session outside a screen. */
+export interface IActivity {
   readonly error?: unknown;
+  /** How to try again what failed. Not for a sign in: its screen has its own button. */
   readonly retry?: (() => void) | undefined;
+  /** From the start of a sign in until it finishes or the browser leaves. */
+  readonly signingIn?: boolean | undefined;
+  /** The server rejected the refresh of a session that was open in this tab. */
+  readonly ended?: boolean | undefined;
 }
 
 /** The part of `window` that signing in uses. */
@@ -29,19 +34,23 @@ export interface IBrowser {
   };
   readonly history: Pick<History, "replaceState">;
   readonly sessionStorage: Pick<Storage, "getItem" | "setItem" | "removeItem">;
+  addEventListener(
+    type: "pageshow",
+    listener: (event: { readonly persisted: boolean }) => void,
+  ): void;
 }
 
 export interface IAppSession {
   readonly store: ISession<unknown>["store"];
-  readonly failure: Pick<
-    StoreApi<IFailure>,
+  readonly activity: Pick<
+    StoreApi<IActivity>,
     "getState" | "getInitialState" | "subscribe"
   >;
   /** Finishes a sign in or restores the session. Call it once, before rendering. */
   readonly start: () => Promise<void>;
   /** For `onUnauthorized` of the clients. */
   readonly refresh: () => Promise<boolean>;
-  /** Sends the user to the provider. */
+  /** Sends the user to GitHub. */
   readonly signIn: () => Promise<void>;
   readonly signOut: () => Promise<void>;
 }
@@ -81,34 +90,52 @@ export function createAppSession({
           body,
           signal: timeLimit(),
         }),
-      refresh: () =>
-        http.post<AccessTokenResponseDto>("/v1/auth/refresh", {
-          signal: timeLimit(),
-        }),
+      refresh: async () => {
+        try {
+          return await http.post<AccessTokenResponseDto>("/v1/auth/refresh", {
+            signal: timeLimit(),
+          });
+        } catch (error) {
+          // After a sign out, or before the first session, there is none to end.
+          if (
+            error instanceof ProblemDetailsError &&
+            error.status === 401 &&
+            session.store.getState().status === "signed-in"
+          ) {
+            activity.setState({ ended: true });
+          }
+          throw error;
+        }
+      },
       signOut: () =>
         http.post<void>("/v1/auth/sign-out", { signal: timeLimit() }),
     },
   });
-  const failure = createStore<IFailure>(() => ({}));
+  const activity = createStore<IActivity>(() => ({}));
+  // The browser can keep the page as it was when it left for GitHub, and show it again.
+  browser.addEventListener("pageshow", ({ persisted }) => {
+    if (persisted) activity.setState({ signingIn: false });
+  });
 
-  // Never rejects: the error is shown with a retry.
+  // Never rejects: the error is kept, to be shown.
   async function attempt(
     action: () => Promise<unknown>,
-    retry: () => Promise<unknown> = action,
+    retry?: () => Promise<unknown>,
   ): Promise<void> {
-    failure.setState({}, true);
+    activity.setState({}, true);
     try {
       await action();
     } catch (error) {
       logger.log("warn", "The session failed", { error });
-      failure.setState({
-        error,
-        retry: () => void attempt(retry),
-      });
+      activity.setState(
+        { error, retry: retry && (() => void attempt(retry, retry)) },
+        true,
+      );
     }
   }
 
   async function authorize() {
+    activity.setState({ signingIn: true });
     const { url } = await http.post<AuthorizationResponseDto>(
       "/v1/auth/authorization",
       { signal: timeLimit() },
@@ -119,7 +146,8 @@ export function createAppSession({
 
   function start(): Promise<void> {
     const { pathname, searchParams } = new URL(browser.location.href);
-    if (pathname !== CALLBACK_PATH) return attempt(session.refresh);
+    const restore = () => attempt(session.refresh, session.refresh);
+    if (pathname !== CALLBACK_PATH) return restore();
 
     const saved = browser.sessionStorage.getItem(RETURN_TO_KEY);
     browser.sessionStorage.removeItem(RETURN_TO_KEY);
@@ -142,20 +170,24 @@ export function createAppSession({
           detail: refused,
           code: "SIGN_IN_FAILED",
         });
-      }, authorize);
+      });
     }
     if (code && state) {
-      return attempt(() => session.signIn({ code, state }), authorize);
+      return attempt(async () => {
+        activity.setState({ signingIn: true });
+        await session.signIn({ code, state });
+        activity.setState({ signingIn: false });
+      });
     }
-    return attempt(session.refresh);
+    return restore();
   }
 
   return {
     store: session.store,
-    failure,
+    activity,
     start,
     refresh: session.refresh,
     signIn: () => attempt(authorize),
-    signOut: () => attempt(session.signOut),
+    signOut: () => attempt(session.signOut, session.signOut),
   };
 }
