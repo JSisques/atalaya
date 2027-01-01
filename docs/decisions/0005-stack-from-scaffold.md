@@ -12,13 +12,13 @@ pnpm run setup --name atalaya --apps api,worker,web \
   --transports rest,mcp --web-client rest --kubernetes
 ```
 
-| Piece | Choice |
-|---|---|
-| API | NestJS with ddd-kit and nestjs-kit, PostgreSQL and MikroORM |
-| Web | React with react-kit and ui-kit, calling the API over REST |
-| AIs | The MCP transport of the API |
-| Import and periodic sync | A worker, with BullMQ on Redis |
-| Deployment files | Docker Compose and Kubernetes, see [ADR-0006](0006-deployed-on-the-homelab.md) |
+| Piece                    | Choice                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------ |
+| API                      | NestJS with ddd-kit and nestjs-kit, PostgreSQL and MikroORM                    |
+| Web                      | React with react-kit and ui-kit, calling the API over REST                     |
+| AIs                      | The MCP transport of the API                                                   |
+| Import and periodic sync | A worker, with BullMQ on Redis                                                 |
+| Deployment files         | Docker Compose and Kubernetes, see [ADR-0006](0006-deployed-on-the-homelab.md) |
 
 ## Context
 
@@ -32,5 +32,5 @@ The sign-in and the GitHub webhooks need REST in any case. Importing a repositor
 ## Consequences
 
 - Redis and the worker are two more things to deploy.
-- The setup removed the notes example, and with it the code with which the API asks the worker for a job. Starting an import from the web needs that path again; scaffold has the example.
+- The setup removed the notes example, and with it the code with which the API asks the worker for a job. The import does not need it ([ADR-0007](0007-the-worker-owns-the-event-log.md)).
 - The integration events over Redis are out: no other service listens to them.
