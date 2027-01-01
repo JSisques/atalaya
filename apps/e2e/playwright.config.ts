@@ -1,8 +1,17 @@
+import { Buffer } from "node:buffer";
+import { generateKeyPairSync } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 
 // Where `preview` of the web app listens, and where its proxy sends `/api`.
 const WEB_URL = "http://localhost:4173";
 const API_URL = "http://localhost:3000";
+// The API asks for the key of a GitHub App: a new one, which no App has.
+const GITHUB_APP_PRIVATE_KEY = Buffer.from(
+  generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({
+    type: "pkcs1",
+    format: "pem",
+  }),
+).toString("base64");
 
 export default defineConfig({
   testDir: "./tests",
@@ -27,6 +36,8 @@ export default defineConfig({
         AUTH_CLIENT_ID: "atalaya-web",
         AUTH_CLIENT_SECRET: "local-secret",
         AUTH_REDIRECT_URI: `${WEB_URL}/auth/callback`,
+        GITHUB_APP_ID: "1",
+        GITHUB_APP_PRIVATE_KEY,
       },
       reuseExistingServer: false,
       // The first time it downloads the images.

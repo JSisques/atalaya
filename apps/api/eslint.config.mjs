@@ -33,6 +33,10 @@ export default [
             "AUTH_REDIRECT_URI",
             "AUTH_SCOPE",
             "AUTH_TENANT_CLAIM",
+            // GitHub App
+            "GITHUB_API_URL",
+            "GITHUB_APP_ID",
+            "GITHUB_APP_PRIVATE_KEY",
           ],
         },
       ],

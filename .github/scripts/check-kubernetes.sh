@@ -110,6 +110,7 @@ secrets=(
   --from-literal=DATABASE_URL="postgres://atalaya:$password@postgres:5432/atalaya"
   --from-literal=REDIS_URL=redis://redis:6379
   --from-literal=AUTH_CLIENT_SECRET=any
+  --from-literal=GITHUB_APP_PRIVATE_KEY="$(openssl genrsa 2048 | base64 | tr -d '\n')"
 )
 k create secret generic atalaya "${secrets[@]}"
 kubectl apply -k "$local/services"

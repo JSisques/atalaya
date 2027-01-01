@@ -84,11 +84,11 @@ ${lines(fields, (field) => `      ${field.name}: ${stored(field)},`)}
   }`;
   const domain = `  constructor(
     @Inject(${constant}_BUILDER_FACTORY_TOKEN)
-    private readonly builders: I${E}BuilderFactory,
+    private readonly builder: I${E}BuilderFactory,
   ) {}
 
   toDomain(record: ${E}Record): ${E}Aggregate {
-    return this.builders
+    return this.builder
       .create()
       .withId(new ${E}IdValueObject(record.id))
 ${lines(fields, (field) => `      .with${field.pascal}(${toDomainValue(field)})`)}

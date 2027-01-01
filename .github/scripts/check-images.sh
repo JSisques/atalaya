@@ -12,6 +12,10 @@ export POSTGRES_PASSWORD=ci
 export AUTH_ISSUER=https://provider.example AUTH_AUDIENCE=atalaya-api
 export AUTH_CLIENT_ID=atalaya-web AUTH_CLIENT_SECRET=ci
 export AUTH_REDIRECT_URI=http://localhost:8080/auth/callback
+# Nor the GitHub App: a throwaway key, which the API only reads.
+export GITHUB_APP_ID=1
+GITHUB_APP_PRIVATE_KEY=$(openssl genrsa 2048 | base64 | tr -d '\n')
+export GITHUB_APP_PRIVATE_KEY
 
 published=(docker compose -f compose.yml -f compose.images.yml)
 
