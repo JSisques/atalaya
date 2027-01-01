@@ -1,6 +1,6 @@
 import { ApplicationException } from "@jsisques/ddd-kit/application";
 
-/** The provider did not answer: the user may well be valid. */
+/** GitHub did not answer a sign in: the user may well be valid. */
 export class ProviderUnavailableException extends ApplicationException<
   typeof ProviderUnavailableException.CODE
 > {
@@ -9,7 +9,7 @@ export class ProviderUnavailableException extends ApplicationException<
   constructor(cause: unknown) {
     super(
       ProviderUnavailableException.CODE,
-      "The identity provider is not available",
+      "GitHub did not answer the sign in",
       { cause },
     );
   }

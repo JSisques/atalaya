@@ -2,59 +2,60 @@ import { describe, expect, it } from "vitest";
 import { loadAuthConfig } from "./auth-config";
 
 const env = {
-  AUTH_ISSUER: "https://idp.example/realms/app/",
-  AUTH_AUDIENCE: "api",
+  AUTH_OWNER_ID: " 42 ",
+  AUTH_CLIENT_ID: "web",
+  AUTH_CLIENT_SECRET: "hunter2",
+  AUTH_REDIRECT_URI: "https://app.example/auth/callback",
 };
 
 describe("loadAuthConfig", () => {
-  it("reads the provider, with the default claims", () => {
+  it("reads the owner and the client", () => {
     expect(loadAuthConfig(env)).toEqual({
-      issuer: "https://idp.example/realms/app/",
-      audience: "api",
-      permissionsClaim: "scope",
-      tenantClaim: "tenant_id",
+      ownerId: "42",
+      clientId: "web",
+      clientSecret: "hunter2",
+      redirectUri: "https://app.example/auth/callback",
     });
   });
 
-  it("reads the claims", () => {
+  // The cookies and GitHub read it as text.
+  it("writes the redirect URI in its normal form", () => {
     expect(
       loadAuthConfig({
         ...env,
-        AUTH_PERMISSIONS_CLAIM: " realm_access.roles ",
-        AUTH_TENANT_CLAIM: "org",
-      }),
-    ).toMatchObject({
-      permissionsClaim: "realm_access.roles",
-      tenantClaim: "org",
-    });
+        AUTH_REDIRECT_URI: "HTTPS://App.example:443/auth/callback",
+      }).redirectUri,
+    ).toBe("https://app.example/auth/callback");
   });
 
-  it.each(["AUTH_ISSUER", "AUTH_AUDIENCE"])("needs %s", (name) => {
+  it.each([
+    "AUTH_OWNER_ID",
+    "AUTH_CLIENT_ID",
+    "AUTH_CLIENT_SECRET",
+    "AUTH_REDIRECT_URI",
+  ])("needs %s", (name) => {
     expect(() => loadAuthConfig({ ...env, [name]: " " })).toThrow(
       `Missing ${name}`,
     );
   });
 
-  it.each([
-    "http://localhost:8080",
-    "http://127.0.0.1:8080/default",
-    "http://[::1]:8080",
-  ])("accepts the loopback issuer %s", (issuer) => {
-    expect(loadAuthConfig({ ...env, AUTH_ISSUER: issuer }).issuer).toBe(issuer);
-  });
+  it.each(["octocat", "0", "-1", "1.5", "042"])(
+    "rejects the owner %s, which is not an id",
+    (id) => {
+      expect(() => loadAuthConfig({ ...env, AUTH_OWNER_ID: id })).toThrow(
+        "Invalid AUTH_OWNER_ID",
+      );
+    },
+  );
 
   it.each([
-    "idp.example",
-    "http://idp.example",
-    "http://localhost.idp.example",
-    "http://127.idp.example",
-    "ftp://localhost",
-    "https://idp.example?a=1",
-    "https://idp.example#a",
-    "https://user:password@idp.example",
-  ])("rejects the issuer %s", (issuer) => {
-    expect(() => loadAuthConfig({ ...env, AUTH_ISSUER: issuer })).toThrow(
-      "Invalid AUTH_ISSUER: expected an https:// URL",
+    "/auth/callback",
+    "ftp://app.example/auth/callback",
+    "https://app.example/auth/callback?a=1",
+    "https://app.example/auth/callback#a",
+  ])("rejects the redirect URI %s", (uri) => {
+    expect(() => loadAuthConfig({ ...env, AUTH_REDIRECT_URI: uri })).toThrow(
+      "Invalid AUTH_REDIRECT_URI: expected an http:// or https:// URL",
     );
   });
 });

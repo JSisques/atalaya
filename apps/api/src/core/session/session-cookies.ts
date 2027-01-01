@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { ISessionConfig } from "@/core/config/session-config";
-import { SESSION_CONFIG_TOKEN } from "@/core/config/session-config-token.constants";
+import { AUTH_CONFIG_TOKEN } from "@/core/config/auth-config-token.constants";
+import type { IAuthConfig } from "@/core/config/auth-config";
+import { SESSION_LIFETIME } from "./session-lifetime.constants";
 import type { ISignInTransaction } from "./sign-in-transaction";
 
 /** The part of the response of Express that writes cookies. */
@@ -11,7 +12,7 @@ export interface ICookieResponse {
 
 const REFRESH = "auth_refresh";
 const SIGN_IN = "auth_sign_in";
-// The time that the user has to sign in at the provider.
+// The time that the user has to sign in at GitHub.
 const SIGN_IN_MS = 10 * 60 * 1000;
 
 function read(header: string | undefined, name: string): string | undefined {
@@ -31,7 +32,7 @@ function read(header: string | undefined, name: string): string | undefined {
 export class SessionCookies {
   private readonly options;
 
-  constructor(@Inject(SESSION_CONFIG_TOKEN) config: ISessionConfig) {
+  constructor(@Inject(AUTH_CONFIG_TOKEN) config: IAuthConfig) {
     this.options = {
       httpOnly: true,
       sameSite: "strict",
@@ -45,9 +46,11 @@ export class SessionCookies {
     return read(header, REFRESH);
   }
 
-  /** It lasts as long as the session of the browser. */
   keepRefreshToken(response: ICookieResponse, token: string): void {
-    response.cookie(REFRESH, token, this.options);
+    response.cookie(REFRESH, token, {
+      ...this.options,
+      maxAge: SESSION_LIFETIME,
+    });
   }
 
   forgetRefreshToken(response: ICookieResponse): void {
@@ -57,16 +60,16 @@ export class SessionCookies {
   transaction(header: string | undefined): ISignInTransaction | undefined {
     const value = read(header, SIGN_IN);
     if (!value) return undefined;
-    const [state, nonce, verifier] = value.split(".");
-    return state && nonce && verifier ? { state, nonce, verifier } : undefined;
+    const [state, verifier] = value.split(".");
+    return state && verifier ? { state, verifier } : undefined;
   }
 
   keepTransaction(
     response: ICookieResponse,
-    { state, nonce, verifier }: ISignInTransaction,
+    { state, verifier }: ISignInTransaction,
   ): void {
-    // The three are base64url, which has no dot.
-    response.cookie(SIGN_IN, `${state}.${nonce}.${verifier}`, {
+    // Both are base64url, which has no dot.
+    response.cookie(SIGN_IN, `${state}.${verifier}`, {
       ...this.options,
       maxAge: SIGN_IN_MS,
     });

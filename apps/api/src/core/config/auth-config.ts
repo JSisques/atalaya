@@ -1,57 +1,72 @@
 export interface IAuthConfig {
-  /** As the provider writes it in the `iss` of its tokens. */
-  issuer: string;
-  audience: string;
-  permissionsClaim: string;
-  tenantClaim: string;
+  /** The id of the only GitHub account that can enter. */
+  ownerId: string;
+  /** Of the GitHub App. */
+  clientId: string;
+  clientSecret: string;
+  /** The `/auth/callback` of the web app, whose origin is the one allowed. */
+  redirectUri: string;
 }
 
-const LOOPBACK = /^(localhost|\[::1\]|127\.\d+\.\d+\.\d+)$/;
-
-/** Without TLS, anyone on the way could give the app keys of their own. */
-export function isProtected(value: string): boolean {
+// The code and the state are added to it, so it has no query of its own.
+function isRedirectUri(value: string): boolean {
   if (!URL.canParse(value)) return false;
-  const { protocol, hostname } = new URL(value);
+  const { protocol, username, password } = new URL(value);
   return (
-    protocol === "https:" || (protocol === "http:" && LOOPBACK.test(hostname))
+    (protocol === "https:" || protocol === "http:") &&
+    !username &&
+    !password &&
+    !/[?#]/.test(value)
   );
 }
 
-function isIssuer(value: string): boolean {
-  if (!isProtected(value)) return false;
-  const { username, password } = new URL(value);
-  return !username && !password && !/[?#]/.test(value);
-}
-
 /**
- * Validates which provider the app trusts, so it fails at startup. Apart from
- * `loadConfig`: the migrations need no provider.
+ * Validates who can sign in and how, so it fails at startup. Apart from
+ * `loadConfig`: the migrations need none of it. The errors never have the secret.
  */
 export function loadAuthConfig(
   env: Record<string, string | undefined>,
 ): IAuthConfig {
-  const issuer = env["AUTH_ISSUER"]?.trim();
-  if (!issuer) {
+  const ownerId = env["AUTH_OWNER_ID"]?.trim();
+  if (!ownerId) {
     throw new Error(
-      "Missing AUTH_ISSUER: set it to the URL of the OpenID Connect provider",
+      "Missing AUTH_OWNER_ID: set it to the id of the GitHub account of the owner",
     );
   }
-  if (!isIssuer(issuer)) {
+  // A name can change hands; the id cannot.
+  if (!/^[1-9]\d*$/.test(ownerId)) {
     throw new Error(
-      "Invalid AUTH_ISSUER: expected an https:// URL, or http:// for a " +
-        "loopback host, with no user, query or fragment",
+      "Invalid AUTH_OWNER_ID: expected the number of the account, not its name",
     );
   }
-  const audience = env["AUTH_AUDIENCE"]?.trim();
-  if (!audience) {
+  const clientId = env["AUTH_CLIENT_ID"]?.trim();
+  if (!clientId) {
     throw new Error(
-      "Missing AUTH_AUDIENCE: set it to the audience of the tokens of this api",
+      "Missing AUTH_CLIENT_ID: set it to the client id of the GitHub App",
+    );
+  }
+  const clientSecret = env["AUTH_CLIENT_SECRET"]?.trim();
+  if (!clientSecret) {
+    throw new Error(
+      "Missing AUTH_CLIENT_SECRET: set it to a client secret of the GitHub App",
+    );
+  }
+  const redirectUri = env["AUTH_REDIRECT_URI"]?.trim();
+  if (!redirectUri) {
+    throw new Error(
+      "Missing AUTH_REDIRECT_URI: set it to the /auth/callback of the web app",
+    );
+  }
+  if (!isRedirectUri(redirectUri)) {
+    throw new Error(
+      "Invalid AUTH_REDIRECT_URI: expected an http:// or https:// URL, " +
+        "with no user, query or fragment",
     );
   }
   return {
-    issuer,
-    audience,
-    permissionsClaim: env["AUTH_PERMISSIONS_CLAIM"]?.trim() || "scope",
-    tenantClaim: env["AUTH_TENANT_CLAIM"]?.trim() || "tenant_id",
+    ownerId,
+    clientId,
+    clientSecret,
+    redirectUri: new URL(redirectUri).href,
   };
 }
