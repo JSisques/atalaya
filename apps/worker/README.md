@@ -125,6 +125,38 @@ import finished, it starts again.
 The comments, the reviews and the texts of the issues can be read, but nothing uses
 them yet, so they are not imported.
 
+## Projections
+
+The dashboard reads tables built from the events. A job brings them up to date
+every minute, so a new fact can take that long to show.
+
+| Table                 | One row for each                                 |
+| --------------------- | ------------------------------------------------ |
+| `issue`               | Issue                                            |
+| `pull_request`        | Pull request                                     |
+| `commit`              | Commit                                           |
+| `release`             | Release                                          |
+| `tag`                 | Tag                                              |
+| `timeline_projection` | Nothing: its only row says how far the log is in |
+
+A change builds the row again from all the facts of its timeline, sorted by when
+they happened, so the order in which they were stored does not matter
+([ADR-0009](../../docs/decisions/0009-the-projections-are-built-from-whole-timelines.md)).
+
+To build everything again, run:
+
+```sql
+delete from timeline_projection;
+```
+
+The next run, within a minute, empties the tables and builds them from the whole
+log in one transaction, so the web keeps reading the old rows meanwhile. Do it
+after a change to how a row is built, or a new column, once the new version is
+running.
+
+The api reads these tables with virtual entities, and leaves out the inactive
+repositories itself: a deactivated repository keeps its rows.
+
 ## How a job runs
 
 - **One queue for each kind of job.** Each replica runs one job of a queue at a
@@ -330,7 +362,7 @@ src/
     core.module.ts      the technical setup of the app
   contexts/
     contexts.module.ts  the list of the contexts
-    history/            the event log and the import of each repository
+    history/            the event log, its projections and the imports
 test/           end-to-end specs
 ```
 
