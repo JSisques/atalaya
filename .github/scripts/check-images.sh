@@ -8,11 +8,10 @@ cd "$(dirname "$0")/../../infra/compose"
 # prefix, compose.images.yml runs the ones of the build.
 export COMPOSE_PROJECT_NAME=images IMAGE_PREFIX=images IMAGE_VERSION=latest
 export POSTGRES_PASSWORD=ci
-# Nobody signs in, so the provider does not have to exist.
-export AUTH_ISSUER=https://provider.example AUTH_AUDIENCE=atalaya-api
-export AUTH_CLIENT_ID=atalaya-web AUTH_CLIENT_SECRET=ci
+# Nobody signs in: made-up values, which the API only reads at startup.
+export AUTH_CLIENT_ID=atalaya-web AUTH_CLIENT_SECRET=ci AUTH_OWNER_ID=1
 export AUTH_REDIRECT_URI=http://localhost:8080/auth/callback
-# Nor the GitHub App: a throwaway key, which the apps only read at startup.
+# Nor does the GitHub App exist: a throwaway key, also only read at startup.
 export GITHUB_APP_ID=1
 GITHUB_APP_PRIVATE_KEY=$(openssl genrsa 2048 | base64 | tr -d '\n')
 export GITHUB_APP_PRIVATE_KEY

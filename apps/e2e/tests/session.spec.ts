@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { signIn } from "./session.js";
 
 const signInButton = (page: Page) =>
-  page.getByRole("button", { name: "Sign in" });
+  page.getByRole("button", { name: "Continue with GitHub" });
 
 test.beforeEach(({ page }) => page.goto("/?from=here"));
 
@@ -32,4 +32,22 @@ test("signs out, also after a reload", async ({ page }) => {
   await page.reload();
 
   await expect(signInButton(page)).toBeVisible();
+});
+
+test("keeps out another account, also after a reload", async ({ page }) => {
+  // The fake GitHub then signs in an account that is not the owner.
+  await page
+    .context()
+    .addCookies([
+      { name: "github_account", value: "other", url: "http://127.0.0.1:4010" },
+    ]);
+
+  await signInButton(page).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "This account cannot enter",
+  );
+  await page.reload();
+
+  await expect(signInButton(page)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeHidden();
 });

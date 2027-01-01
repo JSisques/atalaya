@@ -24,9 +24,8 @@ replicas:
 configMapGenerator:
   - name: api
     literals:
-      - AUTH_ISSUER=https://your-provider.example
-      - AUTH_AUDIENCE=atalaya-api
-      - AUTH_CLIENT_ID=your-client
+      - AUTH_CLIENT_ID=your-client-id
+      - AUTH_OWNER_ID=1234567
       - AUTH_REDIRECT_URI=https://app.example/auth/callback
       - GITHUB_APP_ID=123456
   - name: worker

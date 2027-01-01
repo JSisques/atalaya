@@ -81,55 +81,6 @@ export function appRouterEdit(
   };
 }
 
-const append = (scopes: string, added: string[]) =>
-  [...scopes.split(" ").filter(Boolean), ...added].join(" ");
-
-/**
- * The files with the permissions that the provider of development gives. The
- * user `reader` only gets the read one.
- */
-export function scopeEdits(read: string[], write: string[]): IEdit[] {
-  const all = [...read, ...write];
-  const providerJson = (path: string): IEdit => ({
-    path,
-    apply: (content) => {
-      let found = 0;
-      const edited = content.replace(
-        /("match":\s*"([^"]*)"[\s\S]*?"scope":\s*")([^"]*)"/g,
-        (_, start: string, user: string, scopes: string) => {
-          found++;
-          return `${start}${append(scopes, user === "reader" ? read : all)}"`;
-        },
-      );
-      if (found === 0) {
-        throw new GeneratorError(`Cannot edit ${path}: it has no "scope"`);
-      }
-      return edited;
-    },
-  });
-  const fakeProvider = "apps/api/test/fake-provider.ts";
-  return [
-    providerJson("apps/api/docker-compose.yml"),
-    providerJson("infra/kubernetes/overlays/local/provider.yaml"),
-    {
-      path: fakeProvider,
-      apply: (content) => {
-        const scope = /(DEFAULT_CLAIMS[^}]*?\bscope:\s*")([^"]*)"/;
-        if (!scope.test(content)) {
-          throw new GeneratorError(
-            `Cannot edit ${fakeProvider}: it has no "scope" in DEFAULT_CLAIMS`,
-          );
-        }
-        return content.replace(
-          scope,
-          (_, start: string, scopes: string) =>
-            `${start}${append(scopes, all)}"`,
-        );
-      },
-    },
-  ];
-}
-
 /** Adds the route of a screen inside the layout of the web app. */
 export function appRouteEdit(
   route: string,

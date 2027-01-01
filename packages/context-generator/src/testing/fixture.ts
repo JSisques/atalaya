@@ -78,21 +78,6 @@ const es = { ...sharedEs, notes: notesEs };
   "apps/web/src/core/dependencies/trpc-client.ts": "",
   "apps/web/src/core/dependencies/graphql-client.ts": "",
   "apps/e2e/tests/session.ts": "",
-  "apps/api/docker-compose.yml": `services:
-  provider:
-    environment:
-      JSON_CONFIG: |
-        { "match": "reader", "claims": { "scope": "notes.read" } }
-        { "match": "*", "claims": { "scope": "notes.read notes.write" } }
-`,
-  "infra/kubernetes/overlays/local/provider.yaml": `value: |
-  { "match": "*", "claims": { "scope": "notes.read notes.write" } }
-`,
-  "apps/api/test/fake-provider.ts": `const DEFAULT_CLAIMS = {
-  sub: "user-1",
-  scope: "notes.read notes.write",
-};
-`,
 };
 
 export function fixture(files: Record<string, string> = FILES): string {

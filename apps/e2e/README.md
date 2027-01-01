@@ -1,8 +1,7 @@
 # @repo/e2e
 
 Tests of the [web app](../web/README.md) and the [API](../api/README.md) together,
-with [Playwright](https://playwright.dev/) in a real browser, PostgreSQL and the
-[local provider](../api/README.md#local-provider). They
+with [Playwright](https://playwright.dev/) in a real browser and PostgreSQL. They
 fail when both apps pass their own tests but do not understand each other: another
 path, another field or an error that is not shown.
 
@@ -19,15 +18,16 @@ pnpm --filter @repo/e2e test:e2e
 ```
 
 The command builds both apps, downloads Chromium the first time, starts the
-PostgreSQL and the provider of
+PostgreSQL of
 [`apps/api/docker-compose.yml`](../api/docker-compose.yml), applies the migrations
-and runs the tests. Then it stops the apps, and leaves both containers running.
+and runs the tests. Then it stops the apps, and leaves the containers running.
 
 The variables of the API are in `playwright.config.ts`, and win over the ones of
 its `.env`.
 
-The API does not call GitHub: `fake-github.ts` answers as it, on the port 4010,
-with made-up repositories.
+The API does not call GitHub: `fake-github.ts` answers as it, on the port 4010.
+It signs in at once, as the owner unless a test sets the cookie
+`github_account` to `other`, and has made-up repositories.
 
 - **Stop `pnpm dev` first.** The tests run against the builds, on the ports 3000,
   4010 and 4173, and fail if something else uses them.
@@ -54,7 +54,7 @@ pnpm --filter @repo/e2e exec playwright show-trace /absolute/path/to/trace.zip
 
 Add it to `tests/<context>.spec.ts`:
 
-- Sign in with `signIn` of `tests/session.ts`. Each test has its own session, so
+- Sign in as the owner with `signIn` of `tests/session.ts`. Each test has its own session, so
   one that signs out does not break the others.
 - Find the elements by role and text (`getByRole`, `getByText`), as a person does.
 - Do not wait a fixed time: `await expect(...)` waits for what has to happen.

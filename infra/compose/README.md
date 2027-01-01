@@ -5,7 +5,7 @@ or are built on that server.
 
 ## Deploy
 
-You need Docker with Compose 2.24 or later, an [OpenID Connect provider](#the-provider) and a [GitHub App](#the-github-app). To build the images, also Git.
+You need Docker with Compose 2.24 or later, and a [GitHub App](#the-github-app). To build the images, also Git.
 
 1. On the server, go to the folder of the deployment. Run there every command of
    this page. The folder depends on the images:
@@ -34,8 +34,8 @@ You need Docker with Compose 2.24 or later, an [OpenID Connect provider](#the-pr
    so changing the file later locks the apps out. The password is part of a URL;
    if you choose your own, use only letters and digits.
 
-3. [Register the app in your provider](#the-provider), and add its settings to
-   the same file. Add also the ones of [the GitHub App](#the-github-app).
+3. [Set up the GitHub App](#the-github-app), and add its settings to the same
+   file.
 
 4. Only for the published images, add to `.env` which ones, with the owner and the
    repository in lowercase:
@@ -76,42 +76,30 @@ docker compose logs migrate
 docker compose logs worker-migrate
 ```
 
-## The provider
-
-The app stores no users or passwords: they come from your provider, which has to
-serve HTTPS. In it, create:
-
-- A confidential client for the web app, with the authorization code flow with PKCE, refresh tokens, and as redirect URI the address of the web app followed by `/auth/callback`.
-- An API, or audience, whose access tokens are JWT and carry the
-  [permissions](../../apps/api/README.md#permissions).
-
-Then add to `.env`:
-
-```sh
-AUTH_ISSUER=https://your-provider.example
-AUTH_AUDIENCE=atalaya-api
-AUTH_CLIENT_ID=your-client
-AUTH_CLIENT_SECRET=your-secret
-AUTH_REDIRECT_URI=https://app.example/auth/callback
-```
-
-The users can only use the web app at the address of `AUTH_REDIRECT_URI`. With the
-[SSH tunnel](#reach-the-apps), it is `http://localhost:8080/auth/callback`.
-
-The optional `AUTH_SCOPE`, `AUTH_PERMISSIONS_CLAIM` and `AUTH_TENANT_CLAIM`
-depend on the provider: see
-[the claims](../../apps/api/README.md#claims).
-
 ## The GitHub App
 
-The API and the worker read the repositories as a
-[GitHub App](../../apps/api/README.md#github-app).
-Add to `.env` its id and its private key, the key in base64 and in one line:
+You sign in with your GitHub account, and the API and the worker read the
+repositories, as a [GitHub App](../../apps/api/README.md#github-app). The app
+stores no passwords, and only one account can enter: yours.
+
+In the App, set as **Callback URL** the address of the web app followed by
+`/auth/callback`, and create a client secret. Then add to `.env`:
 
 ```sh
 GITHUB_APP_ID=123456
 GITHUB_APP_PRIVATE_KEY=the-key-in-base64
+AUTH_CLIENT_ID=the-client-id-of-the-app
+AUTH_CLIENT_SECRET=the-client-secret-of-the-app
+AUTH_OWNER_ID=1234567
+AUTH_REDIRECT_URI=https://app.example/auth/callback
 ```
+
+The private key goes in base64 and in one line. `AUTH_OWNER_ID` is the number of
+your account, not its name: it is the `id` of
+`https://api.github.com/users/<your-name>`.
+
+The web app only works at the address of `AUTH_REDIRECT_URI`. With the
+[SSH tunnel](#reach-the-apps), it is `http://localhost:8080/auth/callback`.
 
 ## Reach the apps
 

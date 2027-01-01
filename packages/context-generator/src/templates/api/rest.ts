@@ -281,7 +281,7 @@ ${fields
           `  @RequirePermissions(${constant}_PERMISSIONS.write)
   @Post()
   @ApiCreatedResponse({ type: ${E}CreatedRestResponseDto })
-  @ApiProblems(400, 401, 403, 413, 415, 503)
+  @ApiProblems(400, 401, 403, 413, 415)
   async create(
     @Body({ schema: ${e}CreateRestRequestSchema })
     body: z.infer<typeof ${e}CreateRestRequestSchema>,
@@ -297,7 +297,7 @@ ${fields
           `  @RequirePermissions(${constant}_PERMISSIONS.write)
   @Patch(":id")
   @ApiOkResponse({ type: ${E}UpdatedRestResponseDto })
-  @ApiProblems(400, 401, 403, 404, 409, 413, 415, 503)
+  @ApiProblems(400, 401, 403, 404, 409, 413, 415)
   async update(
     @Param("id") id: string,
     @Body({ schema: ${e}UpdateRestRequestSchema })
@@ -315,7 +315,7 @@ ${fields
   @Delete(":id")
   @HttpCode(204)
   @ApiNoContentResponse()
-  @ApiProblems(400, 401, 403, 404, 409, 503)
+  @ApiProblems(400, 401, 403, 404, 409)
   async delete(@Param("id") id: string): Promise<void> {
     await this.commandBus.dispatch(new ${E}DeleteCommand({ id }));
   }`,
@@ -326,7 +326,7 @@ ${fields
           `  @RequirePermissions(${constant}_PERMISSIONS.read)
   @Get()
   @ApiOkResponse({ type: ${E}PageRestResponseDto })
-  @ApiProblems(400, 401, 403, 503)
+  @ApiProblems(400, 401, 403)
   async find(
     @ListCriteria({
       fields: ${constant}_FILTER_FIELDS,

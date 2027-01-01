@@ -94,7 +94,7 @@ export const API_SYMBOLS: SymbolTable = {
   ),
   ...types(`${SOURCE}/app-router.constants`, "AppRouter"),
   ...group(`${TEST}/start-app`, "signedIn startApp"),
-  ...group(`${TEST}/fake-provider`, "accessToken"),
+  ...group(`${TEST}/access-token`, "accessToken"),
 };
 
 /** `@nestjs/graphql` has a `Query` too. */

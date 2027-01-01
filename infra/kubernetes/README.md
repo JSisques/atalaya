@@ -63,7 +63,7 @@ about 4 GB of memory for Docker.
 4. Reach them, each command in a terminal of its own:
 
    ```sh
-   kubectl -n atalaya port-forward deployment/api 3000 8090
+   kubectl -n atalaya port-forward deployment/api 3000
    kubectl -n atalaya port-forward service/web 8080
    ```
 
@@ -73,13 +73,11 @@ about 4 GB of memory for Docker.
    curl http://localhost:3000/health/ready
    ```
 
-   Or open `http://localhost:8080`, and sign in with any user.
-
-   The [provider](../../apps/api/README.md#local-provider) **lets anyone sign in as
-   anyone**: never use this overlay in a real cluster.
-
-   The key of the secret is a throwaway one, so the API answers that the
-   [GitHub App](../../apps/api/README.md#github-app) is not connected.
+   The client and the key of the overlay are made up, so nobody can sign in, and
+   the [GitHub App](../../apps/api/README.md#github-app) is not connected. To sign
+   in at `http://localhost:8080`, set the
+   [settings of your App](../compose/README.md#the-github-app) in
+   `overlays/local/kustomization.yaml`, and its client secret in the secret.
 
 To try a change, build and load the images again with another tag instead of
 `local`, set it in `newTag` of `overlays/local/kustomization.yaml` and run
@@ -90,7 +88,7 @@ CI does this deployment in each pull request, with
 
 ## Deploy to a real cluster
 
-You need, all reachable from the cluster, a PostgreSQL, a Redis that deletes nothing when it has no memory left, and a [provider](../compose/README.md#the-provider). You also need a [GitHub App](../../apps/api/README.md#github-app), and the
+You need, all reachable from the cluster, a PostgreSQL and a Redis that deletes nothing when it has no memory left. You also need a [GitHub App](../compose/README.md#the-github-app), and the
 [images of a release](../../README.md#releases).
 
 1. Copy `overlays/example/`, for example to `overlays/production/`, and change in its
@@ -99,8 +97,9 @@ You need, all reachable from the cluster, a PostgreSQL, a Redis that deletes not
    - `newName` of each image: the owner and the repository, in lowercase.
    - `newTag`: the version, without the `v`. It is in one place, the first one, and the
      others repeat it. The migrations use the image of their app.
-   - The `AUTH_*` of the provider, and `GITHUB_APP_ID`, the id of the GitHub App,
-     for the API and for the worker.
+   - The `AUTH_*`: the client id of the GitHub App, the id of your account and
+     the redirect URI.
+   - `GITHUB_APP_ID`, the id of the GitHub App, for the API and for the worker.
    - `count`: how many copies of the API run, each with its own connections to
      PostgreSQL. `web` has two, and accepts an entry like the one of `api`.
    - `namespace`, if you want another. The commands of this page use `atalaya`.
@@ -118,13 +117,13 @@ You need, all reachable from the cluster, a PostgreSQL, a Redis that deletes not
    | ------------------------ | -------- | ------------------------------------------------------------------- |
    | `DATABASE_URL`           | yes      | URL of PostgreSQL                                                   |
    | `REDIS_URL`              | yes      | URL of Redis                                                        |
-   | `AUTH_CLIENT_SECRET`     | yes      | Secret of the client of the provider                                |
+   | `AUTH_CLIENT_SECRET`     | yes      | Client secret of the GitHub App                                     |
    | `GITHUB_APP_PRIVATE_KEY` | yes      | Private key of the GitHub App, in base64 and in one line            |
    | `METRICS_TOKEN`          | no       | Turns on the [metrics](../../apps/api/README.md#metrics) of the API |
 
    Without the URL of the database or of Redis, the deployment stops at the
    migrations.
-   Without the secret of the client or the key of the App, the API does not start,
+   Without the client secret or the key of the App, the API does not start,
    and without the key the worker does not either.
 
 3. If the packages of the images are private, as GitHub can create them, give the

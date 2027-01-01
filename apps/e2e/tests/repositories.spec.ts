@@ -41,21 +41,6 @@ test("activates and deactivates a repository", async ({ page }) => {
   await expect(row.getByRole("cell", { name: "Pending" })).toBeVisible();
 });
 
-test("tells a user who can only read that they cannot activate", async ({
-  page,
-}) => {
-  await signIn(page, "reader");
-  await page.getByRole("link", { name: "Settings" }).click();
-  const row = await find(page, "e2e-reader");
-
-  await row.getByRole("button", { name: "Activate e2e-reader" }).click();
-
-  await expect(row.getByRole("alert")).toHaveText(
-    "You do not have permission to do this.",
-  );
-  await expect(row.getByRole("cell", { name: "Pending" })).toBeVisible();
-});
-
 test("shows its texts in Spanish", async ({ page }) => {
   await signIn(page);
   await page.getByRole("link", { name: "Settings" }).click();

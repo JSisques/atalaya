@@ -5,7 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
 // Where `preview` of the web app listens, and where its proxy sends `/api`.
 const WEB_URL = "http://localhost:4173";
 const API_URL = "http://localhost:3000";
-// The fake of `fake-github.ts`, which the API reads the repositories from.
+// The fake of `fake-github.ts`, which signs in and has the repositories.
 const GITHUB_PORT = "4010";
 const GITHUB_API_URL = `http://127.0.0.1:${GITHUB_PORT}`;
 // The API asks for the key of a GitHub App: a new one, which no App has.
@@ -40,18 +40,18 @@ export default defineConfig({
         DATABASE_URL: "postgres://atalaya:atalaya@localhost:5432/atalaya",
         // All the tests are the same client.
         RATE_LIMIT: "10000",
-        // The provider of the compose file, which accepts any secret.
-        AUTH_ISSUER: "http://localhost:8090/default",
-        AUTH_AUDIENCE: "atalaya-api",
+        // The client of the GitHub App, and the owner of the fake.
         AUTH_CLIENT_ID: "atalaya-web",
         AUTH_CLIENT_SECRET: "local-secret",
+        AUTH_OWNER_ID: "1",
         AUTH_REDIRECT_URI: `${WEB_URL}/auth/callback`,
+        GITHUB_URL: GITHUB_API_URL,
         GITHUB_APP_ID: "1",
         GITHUB_APP_PRIVATE_KEY,
         GITHUB_API_URL,
       },
       reuseExistingServer: false,
-      // The first time it downloads the images.
+      // The first time it downloads the image.
       timeout: 180_000,
     },
     {
