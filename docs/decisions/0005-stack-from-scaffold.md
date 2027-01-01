@@ -18,7 +18,7 @@ pnpm run setup --name atalaya --apps api,worker,web \
 | Web | React with react-kit and ui-kit, calling the API over REST |
 | AIs | The MCP transport of the API |
 | Import and periodic sync | A worker, with BullMQ on Redis |
-| Deployment files | Docker Compose and Kubernetes, until [#3](https://github.com/JSisques/atalaya/issues/3) chooses |
+| Deployment files | Docker Compose and Kubernetes, see [ADR-0006](0006-deployed-on-the-homelab.md) |
 
 ## Context
 

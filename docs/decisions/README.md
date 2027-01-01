@@ -7,3 +7,4 @@
 | [0003](0003-generic-pieces-go-to-the-kits.md) | Generic pieces are built in the kits |
 | [0004](0004-people-and-ais-write-with-different-identities.md) | The owner and the AIs write with different identities |
 | [0005](0005-stack-from-scaffold.md) | The stack is the one of scaffold, with REST, MCP and a worker |
+| [0006](0006-deployed-on-the-homelab.md) | Atalaya runs on the homelab, on Kubernetes, and only its webhook is public |

@@ -64,6 +64,5 @@ Phase 1 starts from [scaffold](https://github.com/JSisques/scaffold), once it us
 ## Open questions
 
 - When the App gets permission to write contents. Saving the issue templates needs it, and it applies to every repository of the installation, so it stays read-only until phase 6.
-- Where it is deployed ([#3](https://github.com/JSisques/atalaya/issues/3)). Phase 1 needs a URL that GitHub can reach.
 - Whether deleted issues and force-pushed commits can be recovered. We assume not, so the event log needs backups.
 - Whether a link made by hand between a pull request and an issue reaches us by webhook. If not, the periodic sync picks it up.
