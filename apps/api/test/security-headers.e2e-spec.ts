@@ -1,7 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { accessToken } from "./fake-provider";
+import { accessToken } from "./access-token";
 import { startApp } from "./start-app";
 
 const JSON_TYPE = "application/json";

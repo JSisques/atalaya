@@ -1,7 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { accessToken } from "./fake-provider";
+import { accessToken } from "./access-token";
 import { startApp } from "./start-app";
 
 // Few, to use them up soon. `core.module.ts` reads it when it is imported.
