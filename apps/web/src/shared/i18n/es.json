@@ -12,6 +12,10 @@
   "languageSelect": {
     "label": "Idioma"
   },
+  "navigation": {
+    "label": "Principal",
+    "settings": "Ajustes"
+  },
   "session": {
     "restoring": "Iniciando sesión…",
     "signIn": "Iniciar sesión",

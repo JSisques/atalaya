@@ -1,0 +1,69 @@
+{
+  "errors": {
+    "GITHUB_APP_NOT_CONNECTED": "The Atalaya App is not connected to GitHub",
+    "GITHUB_UNAVAILABLE": "GitHub does not answer. Try again later.",
+    "REPOSITORY_NOT_FOUND": "The GitHub App can no longer see this repository."
+  },
+  "list": {
+    "settings": "Settings",
+    "title": "Repositories",
+    "intro": "Only the repositories you activate are imported. A new one appears as Pending, and nothing of it is imported.",
+    "visible": "This list is what the GitHub App can see.",
+    "choose": "Choose what the App can see on GitHub",
+    "loading": "Loading repositories",
+    "firstVisit": {
+      "title": "Activate your first repositories",
+      "description": "The board and the metrics are empty until you do. Start with the ones you are working on."
+    },
+    "notConnected": {
+      "description": "Connect it to see your repositories.",
+      "connect": "Connect the App on GitHub"
+    },
+    "filter": {
+      "label": "Show",
+      "all": "All",
+      "active": "Active",
+      "pending": "Pending"
+    },
+    "search": {
+      "label": "Search repositories by name",
+      "placeholder": "Search repositories"
+    },
+    "empty": {
+      "search": "No repository matches “{{search}}”",
+      "none": "No repository here",
+      "hint": "Try another search or filter.",
+      "clear": "Show all"
+    },
+    "pages": {
+      "name": "Pages of repositories",
+      "previous": "Previous",
+      "next": "Next",
+      "status": "Page {{page}} of {{total}}",
+      "page": "Go to page {{page}}"
+    },
+    "columns": {
+      "name": "Repository",
+      "status": "Status",
+      "pushedAt": "Last push",
+      "action": "Action"
+    },
+    "fork": "Fork",
+    "status": {
+      "active": "Active",
+      "pending": "Pending"
+    }
+  },
+  "action": {
+    "activate": "Activate",
+    "activateName": "Activate {{name}}",
+    "deactivate": "Deactivate",
+    "deactivateName": "Deactivate {{name}}"
+  },
+  "deactivate": {
+    "title": "Stop following {{name}}?",
+    "description": "It leaves the board and the metrics. What Atalaya already stored is kept, and nothing changes in GitHub.",
+    "confirm": "Stop following",
+    "cancel": "Cancel"
+  }
+}

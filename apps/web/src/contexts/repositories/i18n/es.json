@@ -1,0 +1,69 @@
+{
+  "errors": {
+    "GITHUB_APP_NOT_CONNECTED": "La App de Atalaya no está conectada a GitHub",
+    "GITHUB_UNAVAILABLE": "GitHub no responde. Inténtalo más tarde.",
+    "REPOSITORY_NOT_FOUND": "La GitHub App ya no puede ver este repositorio."
+  },
+  "list": {
+    "settings": "Ajustes",
+    "title": "Repositorios",
+    "intro": "Solo se importan los repositorios que activas. Uno nuevo aparece como Pendiente y no se importa nada de él.",
+    "visible": "Esta lista es lo que puede ver la GitHub App.",
+    "choose": "Elige en GitHub lo que puede ver la App",
+    "loading": "Cargando repositorios",
+    "firstVisit": {
+      "title": "Activa tus primeros repositorios",
+      "description": "El tablero y las métricas están vacíos hasta que lo hagas. Empieza por aquellos en los que estés trabajando."
+    },
+    "notConnected": {
+      "description": "Conéctala para ver tus repositorios.",
+      "connect": "Conectar la App en GitHub"
+    },
+    "filter": {
+      "label": "Mostrar",
+      "all": "Todos",
+      "active": "Activos",
+      "pending": "Pendientes"
+    },
+    "search": {
+      "label": "Buscar repositorios por nombre",
+      "placeholder": "Buscar repositorios"
+    },
+    "empty": {
+      "search": "Ningún repositorio coincide con «{{search}}»",
+      "none": "No hay ningún repositorio",
+      "hint": "Prueba con otra búsqueda u otro filtro.",
+      "clear": "Ver todos"
+    },
+    "pages": {
+      "name": "Páginas de repositorios",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "status": "Página {{page}} de {{total}}",
+      "page": "Ir a la página {{page}}"
+    },
+    "columns": {
+      "name": "Repositorio",
+      "status": "Estado",
+      "pushedAt": "Último push",
+      "action": "Acción"
+    },
+    "fork": "Fork",
+    "status": {
+      "active": "Activo",
+      "pending": "Pendiente"
+    }
+  },
+  "action": {
+    "activate": "Activar",
+    "activateName": "Activar {{name}}",
+    "deactivate": "Desactivar",
+    "deactivateName": "Desactivar {{name}}"
+  },
+  "deactivate": {
+    "title": "¿Dejar de seguir {{name}}?",
+    "description": "Sale del tablero y de las métricas. Lo que Atalaya ya guardó se conserva y nada cambia en GitHub.",
+    "confirm": "Dejar de seguir",
+    "cancel": "Cancelar"
+  }
+}
