@@ -9,9 +9,9 @@ import {
 } from "@/contexts/repositories/domain/builders/tracked-repository/tracked-repository-builder.factory";
 import { RepositoryNotFoundException } from "@/contexts/repositories/domain/exceptions/repository-not-found/repository-not-found.exception";
 import {
-  INSTALLATION_REPOSITORY_TOKEN,
-  type IInstallationRepository,
-} from "@/contexts/repositories/domain/repositories/installation/installation.repository";
+  GITHUB_INSTALLATION_PORT_TOKEN,
+  type IGithubInstallationPort,
+} from "@/contexts/repositories/application/ports/github-installation/github-installation.port";
 import {
   TRACKED_REPOSITORY_WRITE_REPOSITORY_TOKEN,
   type ITrackedRepositoryWriteRepository,
@@ -24,11 +24,11 @@ import type { ITrackedRepositoryActivateResult } from "./tracked-repository-acti
 export class TrackedRepositoryActivateHandler implements ICommandHandler<TrackedRepositoryActivateCommand> {
   constructor(
     @Inject(TRACKED_REPOSITORY_WRITE_REPOSITORY_TOKEN)
-    private readonly repositories: ITrackedRepositoryWriteRepository,
-    @Inject(INSTALLATION_REPOSITORY_TOKEN)
-    private readonly installation: IInstallationRepository,
+    private readonly repository: ITrackedRepositoryWriteRepository,
+    @Inject(GITHUB_INSTALLATION_PORT_TOKEN)
+    private readonly installation: IGithubInstallationPort,
     @Inject(TRACKED_REPOSITORY_BUILDER_FACTORY_TOKEN)
-    private readonly builders: ITrackedRepositoryBuilderFactory,
+    private readonly builder: ITrackedRepositoryBuilderFactory,
     @Inject(CLOCK_TOKEN) private readonly clock: IClock,
   ) {}
 
@@ -36,23 +36,24 @@ export class TrackedRepositoryActivateHandler implements ICommandHandler<Tracked
     trackedRepositoryId,
   }: TrackedRepositoryActivateCommand): Promise<ITrackedRepositoryActivateResult> {
     const id = trackedRepositoryId.value;
-    // The list, not `GET /repositories/{id}`, which also answers for public
-    // repositories outside the installation.
-    const seen = await this.installation.findAll();
+    // Only what the App was given can be activated. GitHub answers
+    // `GET /repositories/{id}` for any public repository, also of other people,
+    // so it does not prove that. The list of the installation does.
+    const seen = await this.installation.findRepositories();
     if (!seen.some((repository) => repository.id === id)) {
       throw new RepositoryNotFoundException({ id });
     }
-    const repository =
-      (await this.repositories.findById(trackedRepositoryId)) ??
-      this.builders
+    const trackedRepository =
+      (await this.repository.findById(trackedRepositoryId)) ??
+      this.builder
         .create()
         .withId(trackedRepositoryId)
         .withActive(new TrackedRepositoryActiveValueObject(false))
         .withCreatedAt(new DateValueObject(this.clock.now()))
         .build();
-    if (!repository.active.value) {
-      repository.activate();
-      await this.repositories.save(repository);
+    if (!trackedRepository.active.value) {
+      trackedRepository.activate();
+      await this.repository.save(trackedRepository);
     }
     return { id };
   }

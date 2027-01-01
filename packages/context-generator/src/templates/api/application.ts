@@ -110,14 +110,14 @@ export class ${E}CreateHandler implements ICommandHandler<${E}CreateCommand> {
     @Inject(${constant}_WRITE_REPOSITORY_TOKEN)
     private readonly ${context.plural.camel}: I${E}WriteRepository,
     @Inject(${constant}_BUILDER_FACTORY_TOKEN)
-    private readonly builders: I${E}BuilderFactory,
+    private readonly builder: I${E}BuilderFactory,
     @Inject(CLOCK_TOKEN) private readonly clock: IClock,
   ) {}
 
   async execute({
 ${lines(fields, ({ name }) => `    ${name},`)}
   }: ${E}CreateCommand): Promise<I${E}CreateResult> {
-    const ${e} = this.builders
+    const ${e} = this.builder
       .create()
 ${lines(fields, (field) => `      .with${field.pascal}(${field.name})`)}
       .withCreatedAt(new DateValueObject(this.clock.now()))

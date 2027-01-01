@@ -16,14 +16,14 @@ const stored = (active: boolean) =>
     .build();
 
 function setUp(existing: ReturnType<typeof stored> | null) {
-  const repositories = {
+  const repository = {
     findById: vi.fn().mockResolvedValue(existing),
     save: vi.fn(),
     delete: vi.fn(),
   };
   return {
-    repositories,
-    handler: new TrackedRepositoryDeactivateHandler(repositories),
+    repository,
+    handler: new TrackedRepositoryDeactivateHandler(repository),
   };
 }
 const command = new TrackedRepositoryDeactivateCommand({ id: 42 });
@@ -31,23 +31,23 @@ const command = new TrackedRepositoryDeactivateCommand({ id: 42 });
 describe("TrackedRepositoryDeactivateHandler", () => {
   it("deactivates the stored one, and keeps it", async () => {
     const existing = stored(true);
-    const { handler, repositories } = setUp(existing);
+    const { handler, repository } = setUp(existing);
 
     await expect(handler.execute(command)).resolves.toEqual({ id: 42 });
 
-    expect(repositories.save).toHaveBeenCalledWith(existing);
+    expect(repository.save).toHaveBeenCalledWith(existing);
     expect(existing.active.value).toBe(false);
-    expect(repositories.delete).not.toHaveBeenCalled();
+    expect(repository.delete).not.toHaveBeenCalled();
   });
 
   it.each([
     ["was never activated", null],
     ["is inactive", stored(false)],
   ])("changes nothing when it %s", async (_, existing) => {
-    const { handler, repositories } = setUp(existing);
+    const { handler, repository } = setUp(existing);
 
     await expect(handler.execute(command)).resolves.toEqual({ id: 42 });
 
-    expect(repositories.save).not.toHaveBeenCalled();
+    expect(repository.save).not.toHaveBeenCalled();
   });
 });

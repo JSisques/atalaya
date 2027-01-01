@@ -21,11 +21,11 @@ export class TrackedRepositoryMapper implements IPersistenceMapper<
 > {
   constructor(
     @Inject(TRACKED_REPOSITORY_BUILDER_FACTORY_TOKEN)
-    private readonly builders: ITrackedRepositoryBuilderFactory,
+    private readonly builder: ITrackedRepositoryBuilderFactory,
   ) {}
 
   toDomain(record: TrackedRepositoryRecord): TrackedRepositoryAggregate {
-    return this.builders
+    return this.builder
       .create()
       .withId(new TrackedRepositoryIdValueObject(record.id))
       .withActive(new TrackedRepositoryActiveValueObject(record.active))

@@ -58,7 +58,7 @@ function github({
 }
 
 const failure = () =>
-  adapter.findAll().then(
+  adapter.findRepositories().then(
     () => expect.fail("it did not fail"),
     (error: unknown) => error as Error,
   );
@@ -81,7 +81,7 @@ describe("InstallationGithubAdapter", () => {
         }),
     });
 
-    const found = await adapter.findAll();
+    const found = await adapter.findRepositories();
 
     expect(found).toHaveLength(120);
     expect(found[0]).toEqual({
@@ -115,7 +115,7 @@ describe("InstallationGithubAdapter", () => {
         }),
     });
 
-    await expect(adapter.findAll()).resolves.toHaveLength(1);
+    await expect(adapter.findRepositories()).resolves.toHaveLength(1);
     expect(fetch).toHaveBeenCalledTimes(4);
   });
 
@@ -124,7 +124,7 @@ describe("InstallationGithubAdapter", () => {
     const timeout = vi.spyOn(AbortSignal, "timeout");
     const fetch = github();
 
-    await adapter.findAll();
+    await adapter.findRepositories();
 
     const headers = fetch.mock.calls.map(
       ([, init]) => init.headers as Record<string, string>,
