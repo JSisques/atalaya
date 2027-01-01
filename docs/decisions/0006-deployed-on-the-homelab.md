@@ -14,7 +14,7 @@ Atalaya has one environment, on the owner's [homelab](https://github.com/JSisque
 | Public URL | One hostname under `jsisques.net`, through a Cloudflare Tunnel, that only answers the exact path of the webhook. Anything else gets a 404 |
 | Web, API and MCP | Only through the VPN of the homelab, on an internal hostname with HTTPS |
 | PostgreSQL and Redis | Outside the cluster and only for Atalaya, so the cluster holds no data and can be rebuilt |
-| Backups | Daily, encrypted, with a copy outside the house |
+| Backups | Daily, next to PostgreSQL and not in the cluster, with an [encrypted copy](../../infra/compose/README.md#back-up-another-postgresql) outside the house |
 | Secrets | In the `.env` of the homelab, never in Git. Its deploy agent creates the `atalaya` secret that the manifests read |
 
 The secrets are `DATABASE_URL`, `REDIS_URL`, those of the sign-in, the private key of the GitHub App and the secret that signs its webhooks. The token of the tunnel belongs to the homelab, and the apps never get it.

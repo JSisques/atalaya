@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Checks the backups of infra/compose: that they are made alone, that a restore
-# brings back the same rows, and that a failure neither loses data nor hides.
+# brings back the same rows and the event log that the worker reads, and that a
+# failure neither loses data nor hides.
 set -euo pipefail
 cd "$(dirname "$0")/../../infra/compose"
 
@@ -11,7 +12,10 @@ export POSTGRES_PASSWORD BACKUP_S3_SECRET_ACCESS_KEY BACKUP_KEEP=2
 # Compose asks for them, but the API does not run here.
 export AUTH_ISSUER=- AUTH_AUDIENCE=-
 export AUTH_CLIENT_ID=- AUTH_CLIENT_SECRET=- AUTH_REDIRECT_URI=-
-export GITHUB_APP_ID=- GITHUB_APP_PRIVATE_KEY=-
+# The worker reads the key at startup: a throwaway one.
+export GITHUB_APP_ID=1
+GITHUB_APP_PRIVATE_KEY=$(openssl genrsa 2048 2>/dev/null | base64 | tr -d '\n')
+export GITHUB_APP_PRIVATE_KEY
 
 finish() {
   status=$?
@@ -19,10 +23,23 @@ finish() {
     echo "FAILED: ${step-start}"
     docker compose logs --tail 100 || true
   fi
+  alone down -v >/dev/null 2>&1 || true
   docker rm -f backups-s3 >/dev/null 2>&1 || true
   # Only the volumes of this project, `backups`.
   docker compose down -v || true
   exit "$status"
+}
+# The backup service by itself, for a PostgreSQL that is not in compose.yml. The
+# image is the one that compose.yml builds.
+alone() {
+  PGHOST=postgres PGUSER=atalaya PGPASSWORD=$POSTGRES_PASSWORD PGDATABASE=atalaya \
+    IMAGE_PREFIX=backups IMAGE_VERSION=latest \
+    docker compose -p backups-alone -f compose.backup.yml -f - "$@" <<'YAML'
+networks:
+  default:
+    name: backups_default
+    external: true
+YAML
 }
 trap finish EXIT
 
@@ -185,24 +202,41 @@ docker compose up -d backup
 eventually health_is unhealthy
 [ "$(backups)" = "$kept" ]
 
-check "The copies outside are the same files"
+check "Without a password nothing is copied outside, and it is noticed"
+fails_with 'BACKUP_ENCRYPTION_PASSWORD' in_backup backup copy
+BACKUP_ENCRYPTION_PASSWORD=$(openssl rand -hex 16)
+export BACKUP_ENCRYPTION_PASSWORD
+docker compose up -d backup
+
+check "The copies outside are encrypted, and can be read back"
 docker run -d --name backups-s3 --network backups_default backups-backup \
   sh -c "mkdir -p /tmp/s3/copies && exec rclone serve s3 /tmp/s3 --addr :8080 \
     --auth-key $BACKUP_S3_ACCESS_KEY_ID,$BACKUP_S3_SECRET_ACCESS_KEY" >/dev/null
 eventually docker compose exec -T backup backup copy
 eventually health_is healthy
-diff <(in_backup sh -c 'cd /backups && sha256sum *.dump') \
-  <(docker exec backups-s3 sh -c 'cd /tmp/s3/copies/database && sha256sum *.dump')
+in_s3() { docker exec backups-s3 sh -c "cd /tmp/s3/copies/database && $1"; }
+# The name stays, to know the date of each one.
+diff <(backups | sed 's/$/.bin/') <(in_s3 ls)
+# What every backup of pg_dump starts with.
+in_backup sh -c 'grep -q PGDMP /backups/*.dump'
+fails in_s3 'grep -q PGDMP *'
+for file in $(backups); do
+  grep -q " $file$" <<<"$(in_backup backup outside)"
+  diff <(in_backup cat "/backups/$file" | sha256sum) \
+    <(in_backup backup outside "$file" | sha256sum)
+done
+fails_with 'There is no copy' in_backup backup outside atalaya-20000101-000000.dump
+fails_with 'BACKUP_S3_BUCKET' docker compose run --rm --no-deps -e BACKUP_S3_BUCKET= backup backup outside
 
 check "A failed backup deletes none, and still copies the ones missing outside"
 last=$(newest)
 in_backup cp "/backups/$last" /backups/atalaya-20200101-000000.dump
-in_backup rclone deletefile "s3:copies/database/$last"
+in_backup rclone deletefile "s3:copies/database/$last.bin"
 kept=$(backups)
 sql -d atalaya -c "UPDATE pg_class SET relfilenode = 999999 WHERE relname = 'zz_broken'"
 fails_with 'The backup failed' in_backup backup now
 [ "$(backups)" = "$kept" ]
-in_backup rclone lsf s3:copies/database | grep -qx "$last"
+in_backup rclone lsf s3:copies/database | grep -qx "$last.bin"
 sql -d atalaya -c "UPDATE pg_class SET relfilenode = oid WHERE relname = 'zz_broken'"
 in_backup backup now
 
@@ -242,9 +276,63 @@ check "A value that would delete every backup is rejected"
 fails_with 'must be whole numbers' docker compose run --rm --no-deps -e BACKUP_KEEP=0 backup backup now
 [ "$(backups)" = "$kept" ]
 
+check "The event log comes back from outside into an empty database, and its projections are built again"
+docker compose up -d --wait --build worker
+# The same event that the worker stores. See TimelineAggregate.
+observe() {
+  sql -d atalaya -v version="$1" -v fact="$2" <<'SQL'
+INSERT INTO stored_events (stream, version, name, event)
+VALUES ('timeline:string:7/issue/1', :version, 'FACT_OBSERVED', json_build_object(
+  'eventId', gen_random_uuid(), 'schemaVersion', 1,
+  'correlationId', gen_random_uuid(), 'causationId', null,
+  'aggregateId', '7/issue/1', 'aggregateType', 'TimelineAggregate',
+  'aggregateVersion', :version, 'occurredAt', now(),
+  'data', :'fact'::jsonb || '{
+    "subject": {"repositoryId": "7", "type": "issue", "id": "1"},
+    "actor": {"login": "ana", "type": "user"}
+  }'));
+SQL
+}
+log() { sql -d atalaya -c 'SELECT * FROM stored_events ORDER BY position'; }
+issues() { sql -d atalaya -c 'SELECT * FROM issue ORDER BY id'; }
+# Whether the projections have the whole log.
+projected() {
+  [ "$(sql -d atalaya -c 'SELECT position = (SELECT max(position) FROM stored_events)
+    FROM timeline_projection')" = t ]
+}
+observe 1 '{"kind": "issue-opened", "happenedAt": "2026-01-01T00:00:00Z",
+  "key": "opened", "details": {"title": "Before", "url": "u/1"}}'
+observe 2 '{"kind": "renamed", "happenedAt": "2026-01-02T00:00:00Z",
+  "key": "renamed", "details": {"from": "Before", "to": "After"}}'
+eventually projected
+log_before=$(log)
+issues_before=$(issues)
+grep -q After <<<"$issues_before"
+
+docker compose stop backup worker
+# It makes its first backup, of a PostgreSQL that is not its own, and copies it.
+alone up -d --wait
+file=$(alone exec -T backup sh -c 'ls /backups')
+sql -d postgres -c 'DROP DATABASE "atalaya"' -c 'CREATE DATABASE "atalaya"'
+alone exec -T backup sh -c "backup outside $file | restore -"
+[ "$(log)" = "$log_before" ]
+[ "$(issues)" = "$issues_before" ]
+
+sql -d atalaya -c 'DELETE FROM timeline_projection' -c "UPDATE issue SET title = 'wrong'"
+docker compose up -d --wait worker
+eventually projected
+[ "$(issues)" = "$issues_before" ]
+
+check "The restored log admits new events"
+observe 3 '{"kind": "closed", "happenedAt": "2026-01-03T00:00:00Z",
+  "key": "closed", "details": {"reason": "completed", "by": null}}'
+eventually projected
+issues | grep -q completed
+
 check "No password is in the logs"
-logs=$(docker compose logs)
-fails grep -q -e "$POSTGRES_PASSWORD" -e "$BACKUP_S3_SECRET_ACCESS_KEY" <<<"$logs"
+logs=$(docker compose logs; alone logs)
+fails grep -q -e "$POSTGRES_PASSWORD" -e "$BACKUP_S3_SECRET_ACCESS_KEY" \
+  -e "$BACKUP_ENCRYPTION_PASSWORD" <<<"$logs"
 
 step=
 echo "The backups work"
