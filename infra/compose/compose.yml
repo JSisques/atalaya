@@ -1,0 +1,216 @@
+# Self-hosted deployment. See README.md in this folder.
+name: atalaya
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: atalaya
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: atalaya
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: the server that runs the first initialization only listens on
+      # the Unix socket, and must not count as ready.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "atalaya"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # Makes the backups of the database, and restores them.
+  backup:
+    build: backup
+    restart: unless-stopped
+    # It ends at once on SIGTERM. The next start repeats a backup in progress.
+    init: true
+    environment:
+      PGHOST: postgres
+      PGUSER: atalaya
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: atalaya
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+      # Empty makes no copy outside the server.
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      # The remote `s3` of rclone.
+      RCLONE_CONFIG_S3_TYPE: s3
+      RCLONE_CONFIG_S3_PROVIDER: Other
+      RCLONE_CONFIG_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      RCLONE_CONFIG_S3_REGION: ${BACKUP_S3_REGION:-}
+      RCLONE_CONFIG_S3_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:-}
+      RCLONE_CONFIG_S3_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:-}
+      # The bucket exists: without this, it needs permission to create it.
+      RCLONE_CONFIG_S3_NO_CHECK_BUCKET: "true"
+    volumes:
+      - backups:/backups
+    # The base image declares a volume here, which nothing uses.
+    tmpfs: /var/lib/postgresql
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "backup", "check"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      # The time of the first backup, or of the one after a long stop.
+      start_period: 2m
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    # It writes each job and message to disk before it accepts it: the API then
+    # deletes its copy of the message. Without memory it fails instead of
+    # deleting them.
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--appendfsync",
+        "always",
+        "--maxmemory-policy",
+        "noeviction",
+      ]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    build: &api-build
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    command: ["node", "dist/migrate.js"]
+    environment: &api-environment
+      DATABASE_URL: postgres://atalaya:${POSTGRES_PASSWORD}@postgres:5432/atalaya
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build: *api-build
+    restart: unless-stopped
+    environment:
+      <<: *api-environment
+      # Empty uses the default of the API.
+      RATE_LIMIT: ${RATE_LIMIT:-}
+      # Empty turns the metrics off.
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      # Empty turns the traces off.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      # The address of `web`, the only one that can say who the client is.
+      TRUST_PROXY: 10.213.90.2
+      # The OpenID Connect provider. See README.md.
+      AUTH_ISSUER: ${AUTH_ISSUER:?set it in .env}
+      AUTH_AUDIENCE: ${AUTH_AUDIENCE:?set it in .env}
+      AUTH_CLIENT_ID: ${AUTH_CLIENT_ID:?set it in .env}
+      AUTH_CLIENT_SECRET: ${AUTH_CLIENT_SECRET:?set it in .env}
+      AUTH_REDIRECT_URI: ${AUTH_REDIRECT_URI:?set it in .env}
+      # Empty uses the defaults of the API.
+      AUTH_SCOPE: ${AUTH_SCOPE:-}
+      AUTH_PERMISSIONS_CLAIM: ${AUTH_PERMISSIONS_CLAIM:-}
+      AUTH_TENANT_CLAIM: ${AUTH_TENANT_CLAIM:-}
+    # The time to stop. See apps/api/README.md.
+    stop_grace_period: 30s
+    # Loopback only: it serves plain HTTP, and tokens need HTTPS.
+    ports:
+      - "127.0.0.1:3000:3000"
+    networks:
+      - default
+      - proxy
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-qO",
+          "/dev/null",
+          "http://127.0.0.1:3000/health/ready",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  # It does not wait for the API: without it, the app loads and shows its error.
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    # Loopback only: it serves plain HTTP, and HTTPS belongs to what is in front.
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      proxy:
+        ipv4_address: 10.213.90.2
+    # The time to stop. See apps/web/README.md.
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  worker-migrate:
+    build: &worker-build
+      context: ../..
+      dockerfile: apps/worker/Dockerfile
+    command: ["node", "dist/migrate.js"]
+    environment: &worker-environment
+      DATABASE_URL: postgres://atalaya:${POSTGRES_PASSWORD}@postgres:5432/atalaya
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    build: *worker-build
+    restart: unless-stopped
+    environment:
+      <<: *worker-environment
+      # Empty turns the traces off.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    # The time that a running job has to finish. After it, Docker kills the
+    # process and the job runs again.
+    stop_grace_period: 1m
+    depends_on:
+      worker-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-qO",
+          "/dev/null",
+          "http://127.0.0.1:3001/health/ready",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+networks:
+  # Between `web` and the API, with a fixed range so that `web` has a fixed
+  # address. The others come from `ip_range`, which leaves that one free.
+  proxy:
+    ipam:
+      config:
+        - subnet: 10.213.90.0/28
+          # The server itself, for `web`: what comes through its ports.
+          gateway: 10.213.90.1
+          ip_range: 10.213.90.8/29
+
+volumes:
+  postgres-data:
+  redis-data:
+  backups:

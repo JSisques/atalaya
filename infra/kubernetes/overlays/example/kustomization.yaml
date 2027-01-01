@@ -1,0 +1,30 @@
+# A real cluster. Copy this folder and change its values. See ../../README.md.
+namespace: atalaya
+
+resources:
+  - ../../base
+
+# The version of everything is the first `newTag`.
+images:
+  - name: atalaya-api
+    newName: ghcr.io/owner/repository-api
+    newTag: &version "1.2.0"
+  - name: atalaya-worker
+    newName: ghcr.io/owner/repository-worker
+    newTag: *version
+  - name: atalaya-web
+    newName: ghcr.io/owner/repository-web
+    newTag: *version
+
+replicas:
+  - name: api
+    count: 3
+
+# The passwords are not here: they come from the secret `atalaya`.
+configMapGenerator:
+  - name: api
+    literals:
+      - AUTH_ISSUER=https://your-provider.example
+      - AUTH_AUDIENCE=atalaya-api
+      - AUTH_CLIENT_ID=your-client
+      - AUTH_REDIRECT_URI=https://app.example/auth/callback
