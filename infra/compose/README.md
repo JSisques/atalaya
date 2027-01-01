@@ -104,7 +104,8 @@ depend on the provider: see
 
 ## The GitHub App
 
-The API reads the repositories as a [GitHub App](../../apps/api/README.md#github-app).
+The API and the worker read the repositories as a
+[GitHub App](../../apps/api/README.md#github-app).
 Add to `.env` its id and its private key, the key in base64 and in one line:
 
 ```sh

@@ -27,6 +27,9 @@ configMapGenerator:
       - AUTH_REDIRECT_URI=http://localhost:8080/auth/callback
       # No real App: the repositories answer that it is not connected.
       - GITHUB_APP_ID=1
+  - name: worker
+    literals:
+      - GITHUB_APP_ID=1
 
 patches:
   - path: provider.yaml

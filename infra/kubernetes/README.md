@@ -99,7 +99,8 @@ You need, all reachable from the cluster, a PostgreSQL, a Redis that deletes not
    - `newName` of each image: the owner and the repository, in lowercase.
    - `newTag`: the version, without the `v`. It is in one place, the first one, and the
      others repeat it. The migrations use the image of their app.
-   - The `AUTH_*` of the provider, and `GITHUB_APP_ID`, the id of the GitHub App.
+   - The `AUTH_*` of the provider, and `GITHUB_APP_ID`, the id of the GitHub App,
+     for the API and for the worker.
    - `count`: how many copies of the API run, each with its own connections to
      PostgreSQL. `web` has two, and accepts an entry like the one of `api`.
    - `namespace`, if you want another. The commands of this page use `atalaya`.
@@ -123,7 +124,8 @@ You need, all reachable from the cluster, a PostgreSQL, a Redis that deletes not
 
    Without the URL of the database or of Redis, the deployment stops at the
    migrations.
-   Without the secret of the client or the key of the App, the API does not start.
+   Without the secret of the client or the key of the App, the API does not start,
+   and without the key the worker does not either.
 
 3. If the packages of the images are private, as GitHub can create them, give the
    cluster a token that has `read:packages`:
@@ -238,7 +240,8 @@ the new worker here. For `apps/example-worker`:
    in its README. Add the file to `base/kustomization.yaml`.
 2. In `base/migrations.yaml`, copy the job `worker-migrations` as
    `example-worker-migrations`, with the new image.
-3. In the overlays, copy the entry of the image `atalaya-worker`.
+3. In the overlays, copy the entry of the image `atalaya-worker`, and the one of
+   `worker` in `configMapGenerator`.
 4. Add `example-worker` to the `apps` list of `deploy.sh`, to the one of
    `.github/scripts/check-kubernetes.sh`, and to
    [the one that builds the images](#try-it-on-a-local-cluster).
