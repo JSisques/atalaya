@@ -11,7 +11,7 @@ const now = new Date("2026-02-03T04:05:06.000Z");
 const stored = (active: boolean) =>
   new TrackedRepositoryBuilderFactory()
     .create()
-    .withExternalId(new TrackedRepositoryExternalIdValueObject(42))
+    .withExternalId(new TrackedRepositoryExternalIdValueObject("42"))
     .withActive(new TrackedRepositoryActiveValueObject(active))
     .withCreatedAt(new DateValueObject(new Date(0)))
     .withVersion(1)
@@ -25,7 +25,7 @@ function setUp(existing: ReturnType<typeof stored> | null = null) {
     delete: vi.fn(),
   };
   const installation = {
-    findRepositories: vi.fn().mockResolvedValue([{ id: 42 }]),
+    findRepositories: vi.fn().mockResolvedValue([{ id: "42" }]),
   };
   const handler = new TrackedRepositoryActivateHandler(
     repository,
@@ -35,18 +35,18 @@ function setUp(existing: ReturnType<typeof stored> | null = null) {
   );
   return { handler, repository };
 }
-const activate = (id = 42) => new TrackedRepositoryActivateCommand({ id });
+const activate = (id = "42") => new TrackedRepositoryActivateCommand({ id });
 
 describe("TrackedRepositoryActivateHandler", () => {
   it("creates the row the first time, active", async () => {
     const { handler, repository } = setUp();
 
-    await expect(handler.execute(activate())).resolves.toEqual({ id: 42 });
+    await expect(handler.execute(activate())).resolves.toEqual({ id: "42" });
 
     const [saved] = repository.save.mock.calls[0]!;
     expect(saved.toPrimitives()).toEqual({
       id: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-7/),
-      externalId: 42,
+      externalId: "42",
       active: true,
       createdAt: now.toISOString(),
     });
@@ -59,7 +59,7 @@ describe("TrackedRepositoryActivateHandler", () => {
     await handler.execute(activate());
 
     expect(repository.findByExternalId).toHaveBeenCalledWith(
-      new TrackedRepositoryExternalIdValueObject(42),
+      new TrackedRepositoryExternalIdValueObject("42"),
     );
     expect(repository.save).toHaveBeenCalledWith(existing);
     expect(existing.active.value).toBe(true);
@@ -76,18 +76,15 @@ describe("TrackedRepositoryActivateHandler", () => {
   it("fails and stores nothing when the installation does not see the id", async () => {
     const { handler, repository } = setUp();
 
-    await expect(handler.execute(activate(7))).rejects.toThrow(
+    await expect(handler.execute(activate("7"))).rejects.toThrow(
       RepositoryNotFoundException,
     );
     expect(repository.save).not.toHaveBeenCalled();
   });
 
-  it.each([0, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1])(
-    "rejects the id %s",
-    (id) => {
-      expect(() => activate(id)).toThrow(
-        expect.objectContaining({ code: "INVALID_REQUEST" }),
-      );
-    },
-  );
+  it.each(["", " ", "a".repeat(256)])("rejects the id %j", (id) => {
+    expect(() => activate(id)).toThrow(
+      expect.objectContaining({ code: "INVALID_REQUEST" }),
+    );
+  });
 });

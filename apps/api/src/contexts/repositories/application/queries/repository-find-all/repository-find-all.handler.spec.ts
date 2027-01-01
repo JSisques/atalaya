@@ -3,7 +3,7 @@ import { RepositoryViewModel } from "@/contexts/repositories/domain/view-models/
 import { TrackedRepositoryViewModel } from "@/contexts/repositories/domain/view-models/tracked-repository/tracked-repository.view-model";
 import { RepositoryFindAllHandler } from "./repository-find-all.handler";
 
-const seen = (id: number, pushedAt: string | null) => ({
+const seen = (id: string, pushedAt: string | null) => ({
   id,
   name: `sample-${id}`,
   url: `https://github.example/acme/sample-${id}`,
@@ -18,16 +18,16 @@ describe("RepositoryFindAllHandler", () => {
       findRepositories: vi
         .fn()
         .mockResolvedValue([
-          seen(1, "2026-01-01T00:00:00Z"),
-          seen(2, null),
-          seen(3, "2026-03-01T00:00:00Z"),
+          seen("1", "2026-01-01T00:00:00Z"),
+          seen("2", null),
+          seen("3", "2026-03-01T00:00:00Z"),
         ]),
     };
     // 9 is active, but the installation no longer sees it.
     const tracked = {
       findById: vi.fn(),
       findByCriteria: vi.fn().mockResolvedValue({
-        items: [3, 9].map(
+        items: ["3", "9"].map(
           (id) =>
             new TrackedRepositoryViewModel({
               id: `01920000-0000-7000-8000-00000000000${id}`,
@@ -46,14 +46,14 @@ describe("RepositoryFindAllHandler", () => {
     ).execute();
 
     expect(result.items.map(({ id, active }) => [id, active])).toEqual([
-      [3, true],
-      [1, false],
-      [2, false],
+      ["3", true],
+      ["1", false],
+      ["2", false],
     ]);
     expect(result).toMatchObject({ total: 3, page: 1, pageSize: 3 });
     expect(result.items[0]).toBeInstanceOf(RepositoryViewModel);
     expect({ ...result.items[0] }).toEqual({
-      ...seen(3, null),
+      ...seen("3", null),
       pushedAt: new Date("2026-03-01T00:00:00Z"),
       active: true,
     });

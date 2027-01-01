@@ -1,8 +1,8 @@
 import { ApiProperty } from "@nestjs/swagger";
 
 export class RepositoryRestResponseDto {
-  @ApiProperty({ type: "integer", description: "Its id in GitHub" })
-  id!: number;
+  @ApiProperty({ description: "Its id in GitHub" })
+  id!: string;
 
   @ApiProperty()
   name!: string;

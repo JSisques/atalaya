@@ -42,20 +42,20 @@
         },
         "external_id": {
           "name": "external_id",
-          "type": "bigint",
+          "type": "varchar(255)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
           "unique": true,
-          "length": null,
+          "length": 255,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "collation": null,
           "enumItems": [],
-          "mappedType": "bigint"
+          "mappedType": "string"
         },
         "id": {
           "name": "id",

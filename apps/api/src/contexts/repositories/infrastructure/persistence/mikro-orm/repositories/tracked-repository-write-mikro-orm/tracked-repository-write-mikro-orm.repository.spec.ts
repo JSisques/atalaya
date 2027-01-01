@@ -18,7 +18,7 @@ import { TrackedRepositoryWriteMikroOrmRepository } from "./tracked-repository-w
 const id = "01920000-0000-7000-8000-000000000001";
 const row = {
   id,
-  externalId: 42,
+  externalId: "42",
   active: true,
   createdAt: new Date(0),
   version: 1,
@@ -67,7 +67,7 @@ describe("TrackedRepositoryWriteMikroOrmRepository", () => {
   });
 
   it("finds by the id in GitHub, in the running transaction", async () => {
-    const externalId = new TrackedRepositoryExternalIdValueObject(42);
+    const externalId = new TrackedRepositoryExternalIdValueObject("42");
     findOne.mockReset().mockResolvedValueOnce(null);
     await expect(repository.findByExternalId(externalId)).resolves.toBeNull();
 
@@ -76,11 +76,11 @@ describe("TrackedRepositoryWriteMikroOrmRepository", () => {
     const found = await repository.findByExternalId(externalId);
     isInTransaction.mockReturnValue(false);
 
-    expect(found?.toPrimitives()).toMatchObject({ id, externalId: 42 });
+    expect(found?.toPrimitives()).toMatchObject({ id, externalId: "42" });
     expect(found).toMatchObject({ version: 1 });
     expect(findOne.mock.calls[1]!.slice(0, 2)).toEqual([
       TrackedRepositoryEntity,
-      { externalId: 42 },
+      { externalId: "42" },
     ]);
     expect(flush).toHaveBeenCalled();
     expect(forked).toHaveBeenCalledWith({ keepTransactionContext: true });

@@ -85,7 +85,7 @@ describe("InstallationGithubAdapter", () => {
 
     expect(found).toHaveLength(120);
     expect(found[0]).toEqual({
-      id: 1,
+      id: "1",
       name: "sample-1",
       url: "https://github.example/acme/sample-1",
       private: false,

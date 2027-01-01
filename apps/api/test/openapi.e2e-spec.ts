@@ -126,7 +126,7 @@ describe("OpenAPI document (e2e)", () => {
         "204",
       );
       expectDocumented(
-        await http()[method](url("nope")),
+        await http()[method](url("%20")),
         method,
         activation,
         400,

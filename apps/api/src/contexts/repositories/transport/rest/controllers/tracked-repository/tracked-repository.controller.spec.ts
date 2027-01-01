@@ -32,16 +32,13 @@ describe("TrackedRepositoryController", () => {
 
     const [dispatched] = dispatch.mock.calls[0]!;
     expect(dispatched).toBeInstanceOf(command);
-    expect(dispatched).toMatchObject({ externalId: { value: 42 } });
+    expect(dispatched).toMatchObject({ externalId: { value: "42" } });
   });
 
-  it.each(["nope", "0", "-1", "1.5", "1e3", "0x10"])(
-    "rejects the id %s",
-    async (id) => {
-      await expect(controller.activate(id)).rejects.toMatchObject({
-        code: "INVALID_REQUEST",
-      });
-      expect(dispatch).not.toHaveBeenCalled();
-    },
-  );
+  it.each([" ", "a".repeat(256)])("rejects the id %j", async (id) => {
+    await expect(controller.activate(id)).rejects.toMatchObject({
+      code: "INVALID_REQUEST",
+    });
+    expect(dispatch).not.toHaveBeenCalled();
+  });
 });

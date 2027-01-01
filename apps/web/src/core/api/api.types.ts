@@ -21,7 +21,7 @@ export interface AccessTokenResponseDto {
 
 export interface RepositoryRestResponseDto {
   /** Its id in GitHub */
-  id: number;
+  id: string;
   name: string;
   /** @format uri */
   url: string;

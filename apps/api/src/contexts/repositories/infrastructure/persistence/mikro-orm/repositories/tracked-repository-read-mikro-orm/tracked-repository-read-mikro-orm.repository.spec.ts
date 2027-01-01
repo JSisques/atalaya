@@ -10,7 +10,7 @@ import { TrackedRepositoryReadMikroOrmRepository } from "./tracked-repository-re
 const id = "01920000-0000-7000-8000-000000000001";
 const row = {
   id,
-  externalId: 42,
+  externalId: "42",
   active: true,
   createdAt: new Date(0),
   version: 1,

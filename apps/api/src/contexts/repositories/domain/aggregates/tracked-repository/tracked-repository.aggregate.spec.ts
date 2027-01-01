@@ -9,7 +9,7 @@ import { TrackedRepositoryBuilder } from "@/contexts/repositories/domain/builder
 
 const primitives = {
   id: "01920000-0000-7000-8000-000000000001",
-  externalId: 42,
+  externalId: "42",
   active: false,
   createdAt: "2026-01-02T03:04:05.000Z",
 };

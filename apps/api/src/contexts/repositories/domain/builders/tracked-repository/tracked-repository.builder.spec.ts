@@ -11,7 +11,7 @@ import { TrackedRepositoryBuilder } from "./tracked-repository.builder";
 const id = new TrackedRepositoryIdValueObject(
   "01920000-0000-7000-8000-000000000001",
 );
-const externalId = new TrackedRepositoryExternalIdValueObject(42);
+const externalId = new TrackedRepositoryExternalIdValueObject("42");
 const active = new TrackedRepositoryActiveValueObject(true);
 const createdAt = new DateValueObject(new Date("2026-01-02T03:04:05.000Z"));
 

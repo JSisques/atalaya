@@ -1,3 +1,3 @@
 export interface ITrackedRepositoryDeactivateResult {
-  id: number;
+  id: string;
 }

@@ -5,8 +5,10 @@ import { GITHUB_CONFIG_TOKEN } from "@/core/config/github-config-token.constants
 import type { IGithubConfig } from "@/core/config/github-config";
 import { GithubAppNotConnectedException } from "@/contexts/repositories/domain/exceptions/github-app-not-connected/github-app-not-connected.exception";
 import { GithubUnavailableException } from "@/contexts/repositories/domain/exceptions/github-unavailable/github-unavailable.exception";
-import type { IRepositoryPrimitives } from "@/contexts/repositories/domain/primitives/repository/repository.primitives";
-import type { IGithubInstallationPort } from "@/contexts/repositories/application/ports/github-installation/github-installation.port";
+import type {
+  IGithubInstallationPort,
+  IGithubInstallationPortResult,
+} from "@/contexts/repositories/application/ports/github-installation/github-installation.port";
 
 const TIMEOUT = 5_000;
 const PAGE_SIZE = 100;
@@ -45,9 +47,9 @@ export class InstallationGithubAdapter implements IGithubInstallationPort {
     @Inject(GITHUB_CONFIG_TOKEN) private readonly config: IGithubConfig,
   ) {}
 
-  async findRepositories(): Promise<IRepositoryPrimitives[]> {
+  async findRepositories(): Promise<IGithubInstallationPortResult[]> {
     const token = await this.installationToken();
-    const found: IRepositoryPrimitives[] = [];
+    const found: IGithubInstallationPortResult[] = [];
     for (let page = 1; ; page++) {
       const { total_count, repositories } = await this.request(
         "GET",
@@ -57,7 +59,7 @@ export class InstallationGithubAdapter implements IGithubInstallationPort {
       );
       found.push(
         ...repositories.map((repository) => ({
-          id: repository.id,
+          id: String(repository.id),
           name: repository.name,
           url: repository.html_url,
           private: repository.private,

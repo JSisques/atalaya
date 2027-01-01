@@ -5,7 +5,7 @@ export class Migration20270101155313 extends Migration {
 
   override up(): void | Promise<void> {
     this.addSql(
-      `create table "tracked_repository" ("id" uuid not null, "external_id" bigint not null, "active" boolean not null, "created_at" timestamptz not null, "version" int not null, primary key ("id"));`,
+      `create table "tracked_repository" ("id" uuid not null, "external_id" varchar(255) not null, "active" boolean not null, "created_at" timestamptz not null, "version" int not null, primary key ("id"));`,
     );
     this.addSql(
       `alter table "tracked_repository" add constraint "tracked_repository_external_id_unique" unique ("external_id");`,

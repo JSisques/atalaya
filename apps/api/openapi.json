@@ -477,7 +477,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "type": "integer"
+              "type": "string"
             }
           }
         ],
@@ -583,7 +583,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "type": "integer"
+              "type": "string"
             }
           }
         ],
@@ -717,7 +717,7 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "integer",
+            "type": "string",
             "description": "Its id in GitHub"
           },
           "name": {

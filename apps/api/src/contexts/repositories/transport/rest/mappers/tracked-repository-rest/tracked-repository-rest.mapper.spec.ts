@@ -4,7 +4,7 @@ import { RepositoryViewModel } from "@/contexts/repositories/domain/view-models/
 import { TrackedRepositoryRestMapper } from "./tracked-repository-rest.mapper";
 
 const fields = {
-  id: 42,
+  id: "42",
   name: "sample-app",
   url: "https://github.example/acme/sample-app",
   private: true,
