@@ -1,0 +1,26 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+# These releases are newer than the release-age gate allows. Keep these exact
+# versions in sync with the pins in the package.json files and bump together.
+minimumReleaseAgeExclude:
+  - "@nestjs/common@12.7.6"
+  - "@nestjs/core@12.7.6"
+  - "@nestjs/platform-express@12.7.6"
+  - "@nestjs/testing@12.7.6"
+  - "@jsisques/ddd-kit@0.8.0"
+  - "@jsisques/ddd-kit@0.10.0"
+  - "@jsisques/nestjs-kit@0.8.0"
+  - "@jsisques/eslint-config@5.0.0"
+  - "@jsisques/react-kit@0.3.0"
+  - "@jsisques/ui-kit@0.2.1"
+# Dependencies whose install scripts are reviewed: none is needed.
+allowBuilds:
+  # It sends install statistics of the Swagger UI.
+  "@scarf/scarf": false
+  # It checks the binary that its optional dependency installs.
+  esbuild: false
+  # Its binaries are optional dependencies too.
+  msgpackr-extract: false
+  # It warns about its version range.
+  protobufjs: false

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "outputs": ["dist/**"]
+    },
+    // What the api imports of the repository is compiled.
+    "check-types": {
+      "dependsOn": ["^build", "^check-types"]
+    },
+    "lint": {
+      "dependsOn": ["^build", "^lint"]
+    },
+    "test": {
+      "dependsOn": ["^build"]
+    },
+    "openapi": {
+      "dependsOn": ["^build"]
+    },
+    "dev": {
+      "dependsOn": ["^build"],
+      "passThroughEnv": [
+        // Authentication
+        "AUTH_AUDIENCE",
+        "AUTH_CLIENT_ID",
+        "AUTH_CLIENT_SECRET",
+        "AUTH_ISSUER",
+        "AUTH_PERMISSIONS_CLAIM",
+        "AUTH_REDIRECT_URI",
+        "AUTH_SCOPE",
+        "AUTH_TENANT_CLAIM",
+        "DATABASE_URL",
+        "METRICS_TOKEN",
+        "OTEL_*",
+        "PORT",
+        "RATE_LIMIT",
+        "TRUST_PROXY"
+      ]
+    }
+  }
+}

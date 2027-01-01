@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      # The ones of the compose files of the apps.
+      DATABASE_URL: postgres://atalaya:atalaya@localhost:5432/atalaya
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm run check
+
+      - run: pnpm run test
+
+      - name: The OpenAPI document and the types written from it are up to date
+        run: |
+          pnpm run openapi
+          git diff --exit-code
+
+      - name: Start the services of the apps
+        run: |
+          docker compose -f apps/api/docker-compose.yml up -d --wait
+          docker compose -f apps/worker/docker-compose.yml up -d --wait
+
+      # `*worker` is every worker, also the ones that `pnpm gen:worker` creates.
+      - name: Apply the migrations of the apps to the same database
+        run: |
+          pnpm --filter @repo/api db:migrate
+          pnpm --filter "@repo/*worker" --workspace-concurrency=1 run db:migrate
+
+      - name: Apply them in the other order
+        env:
+          DATABASE_URL: postgres://atalaya:atalaya@localhost:5432/atalaya_reverse
+        run: |
+          docker compose -f apps/api/docker-compose.yml exec -T postgres createdb -U atalaya atalaya_reverse
+          pnpm --filter "@repo/*worker" --workspace-concurrency=1 run db:migrate
+          pnpm --filter @repo/api db:migrate
+
+      # After the migrations, to see that none of them changed a snapshot.
+      - name: Every entity change has its migration
+        run: |
+          pnpm --filter @repo/api db:migration:check
+          pnpm --filter "@repo/*worker" run db:migration:check
+
+      # They also need the migrations of the other apps, and what `check` built.
+      - name: End-to-end tests of the api
+        run: pnpm --filter @repo/api test:e2e
+
+      - name: End-to-end tests of the workers
+        run: pnpm --filter "@repo/*worker" --workspace-concurrency=1 run test:e2e
+
+      - name: Install the libraries of the browser
+        run: pnpm --filter @repo/e2e exec playwright install-deps chromium
+
+      - name: Tests of the web app and the api in a browser
+        id: browser
+        run: pnpm --filter @repo/e2e test:e2e --forbid-only
+
+      - name: Upload the traces of the tests that failed
+        if: failure() && steps.browser.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: apps/e2e/test-results
+
+  # It publishes nothing: publish-images.yml does, in each release.
+  images:
+    name: images (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the images, start them and check that they are ready
+        run: .github/scripts/check-images.sh
+
+  backups:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Make backups, restore them and copy them outside
+        run: .github/scripts/check-backups.sh
+
+  kubernetes:
+    runs-on: ubuntu-latest
+    # A pod that the cluster has no place for waits for it.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      # The runner has kind and kubectl.
+      - name: Deploy to a kind cluster, update it and make it fail
+        run: .github/scripts/check-kubernetes.sh
