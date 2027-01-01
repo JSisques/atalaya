@@ -24,6 +24,6 @@ export class TrackedRepositoryDeactivateHandler implements ICommandHandler<Track
       trackedRepository.deactivate();
       await this.repository.save(trackedRepository);
     }
-    return { id: externalId.value };
+    return { id: trackedRepository?.id.value ?? null };
   }
 }

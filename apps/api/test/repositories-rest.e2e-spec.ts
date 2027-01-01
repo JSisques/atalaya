@@ -185,7 +185,7 @@ describe("Repositories over REST (e2e)", () => {
 
         expect(body).toMatchObject({
           code: "INVALID_REQUEST",
-          errors: [{ pointer: "#/id" }],
+          errors: [{ pointer: "#/externalId" }],
         });
       }
     },

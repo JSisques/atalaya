@@ -9,8 +9,9 @@ export class TrackedRepositoryActivateCommand extends Command<ITrackedRepository
   constructor(input: ITrackedRepositoryActivateInput) {
     super();
     const fields = convertFields(input, {
-      id: (id) => new TrackedRepositoryExternalIdValueObject(id),
+      externalId: (externalId) =>
+        new TrackedRepositoryExternalIdValueObject(externalId),
     });
-    this.externalId = fields.id;
+    this.externalId = fields.externalId;
   }
 }
