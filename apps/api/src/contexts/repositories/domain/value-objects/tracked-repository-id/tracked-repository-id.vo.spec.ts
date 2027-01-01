@@ -1,18 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { InvalidNumberException } from "@jsisques/ddd-kit/domain";
+import { InvalidUuidException } from "@jsisques/ddd-kit/domain";
 import { TrackedRepositoryIdValueObject } from "./tracked-repository-id.vo";
 
 describe("TrackedRepositoryIdValueObject", () => {
-  it.each([1, Number.MAX_SAFE_INTEGER])("takes the id %s", (id) => {
-    expect(new TrackedRepositoryIdValueObject(id).value).toBe(id);
+  it("accepts a UUID and rejects anything else", () => {
+    const value = "01920000-0000-7000-8000-000000000001";
+
+    expect(new TrackedRepositoryIdValueObject(value).value).toBe(value);
+    expect(() => new TrackedRepositoryIdValueObject("1")).toThrow(
+      InvalidUuidException,
+    );
   });
 
-  it.each([0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1])(
-    "rejects the id %s",
-    (id) => {
-      expect(() => new TrackedRepositoryIdValueObject(id)).toThrow(
-        InvalidNumberException,
-      );
-    },
-  );
+  it("generates a different id each time", () => {
+    const id = TrackedRepositoryIdValueObject.generate();
+
+    expect(id).toBeInstanceOf(TrackedRepositoryIdValueObject);
+    expect(id.equals(TrackedRepositoryIdValueObject.generate())).toBe(false);
+  });
 });

@@ -2,6 +2,7 @@ import { DateValueObject } from "@jsisques/ddd-kit/domain";
 import type { IPersistenceMapper } from "@jsisques/ddd-kit/infrastructure";
 import type { InferEntity } from "@mikro-orm/core";
 import { Inject, Injectable } from "@nestjs/common";
+import { TrackedRepositoryExternalIdValueObject } from "@/contexts/repositories/domain/value-objects/tracked-repository-external-id/tracked-repository-external-id.vo";
 import { TrackedRepositoryIdValueObject } from "@/contexts/repositories/domain/value-objects/tracked-repository-id/tracked-repository-id.vo";
 import { TrackedRepositoryActiveValueObject } from "@/contexts/repositories/domain/value-objects/tracked-repository-active/tracked-repository-active.vo";
 import { TrackedRepositoryViewModel } from "@/contexts/repositories/domain/view-models/tracked-repository/tracked-repository.view-model";
@@ -28,6 +29,9 @@ export class TrackedRepositoryMapper implements IPersistenceMapper<
     return this.builder
       .create()
       .withId(new TrackedRepositoryIdValueObject(record.id))
+      .withExternalId(
+        new TrackedRepositoryExternalIdValueObject(record.externalId),
+      )
       .withActive(new TrackedRepositoryActiveValueObject(record.active))
       .withCreatedAt(new DateValueObject(record.createdAt))
       .withVersion(record.version)
@@ -39,6 +43,7 @@ export class TrackedRepositoryMapper implements IPersistenceMapper<
   ): TrackedRepositoryRecord {
     return {
       id: trackedRepository.id.value,
+      externalId: trackedRepository.externalId.value,
       active: trackedRepository.active.value,
       createdAt: trackedRepository.createdAt.value,
       version: trackedRepository.version,
@@ -48,6 +53,7 @@ export class TrackedRepositoryMapper implements IPersistenceMapper<
   toViewModel(record: TrackedRepositoryRecord): TrackedRepositoryViewModel {
     return new TrackedRepositoryViewModel({
       id: record.id,
+      externalId: record.externalId,
       active: record.active,
       createdAt: record.createdAt,
       version: record.version,

@@ -30,7 +30,7 @@ export class RepositoryFindAllHandler implements IQueryHandler<RepositoryFindAll
         filters: [{ field: "active", operator: "eq", value: true }],
       }),
     );
-    const active = new Set(activated.items.map(({ id }) => id));
+    const active = new Set(activated.items.map(({ externalId }) => externalId));
     const items = seen
       .map(
         (repository) =>

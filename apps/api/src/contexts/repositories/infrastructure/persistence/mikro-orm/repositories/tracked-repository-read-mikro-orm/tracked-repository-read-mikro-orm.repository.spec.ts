@@ -7,9 +7,10 @@ import { TrackedRepositoryEntity } from "@/contexts/repositories/infrastructure/
 import { TrackedRepositoryMapper } from "@/contexts/repositories/infrastructure/persistence/mikro-orm/mappers/tracked-repository/tracked-repository.mapper";
 import { TrackedRepositoryReadMikroOrmRepository } from "./tracked-repository-read-mikro-orm.repository";
 
-const id = 42;
+const id = "01920000-0000-7000-8000-000000000001";
 const row = {
   id,
+  externalId: 42,
   active: true,
   createdAt: new Date(0),
   version: 1,

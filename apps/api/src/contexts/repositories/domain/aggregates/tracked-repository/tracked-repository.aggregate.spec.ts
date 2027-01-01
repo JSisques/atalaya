@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DateValueObject } from "@jsisques/ddd-kit/domain";
+import { TrackedRepositoryExternalIdValueObject } from "@/contexts/repositories/domain/value-objects/tracked-repository-external-id/tracked-repository-external-id.vo";
 import { TrackedRepositoryIdValueObject } from "@/contexts/repositories/domain/value-objects/tracked-repository-id/tracked-repository-id.vo";
 import { TrackedRepositoryActiveValueObject } from "@/contexts/repositories/domain/value-objects/tracked-repository-active/tracked-repository-active.vo";
 import { TrackedRepositoryActivatedEvent } from "@/contexts/repositories/domain/events/tracked-repository-activated/tracked-repository-activated.event";
@@ -7,7 +8,8 @@ import { TrackedRepositoryDeactivatedEvent } from "@/contexts/repositories/domai
 import { TrackedRepositoryBuilder } from "@/contexts/repositories/domain/builders/tracked-repository/tracked-repository.builder";
 
 const primitives = {
-  id: 42,
+  id: "01920000-0000-7000-8000-000000000001",
+  externalId: 42,
   active: false,
   createdAt: "2026-01-02T03:04:05.000Z",
 };
@@ -15,6 +17,9 @@ const primitives = {
 const build = (active: boolean) =>
   new TrackedRepositoryBuilder()
     .withId(new TrackedRepositoryIdValueObject(primitives.id))
+    .withExternalId(
+      new TrackedRepositoryExternalIdValueObject(primitives.externalId),
+    )
     .withActive(new TrackedRepositoryActiveValueObject(active))
     .withCreatedAt(new DateValueObject(new Date(primitives.createdAt)))
     .withVersion(3)
@@ -39,7 +44,7 @@ describe("TrackedRepositoryAggregate", () => {
     expect(recorded).toBeInstanceOf(event);
     expect(recorded).toMatchObject({
       data,
-      aggregateId: "42",
+      aggregateId: primitives.id,
       aggregateType: "TrackedRepositoryAggregate",
       aggregateVersion: 4,
       occurredAt: now,

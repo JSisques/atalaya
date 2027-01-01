@@ -40,9 +40,26 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "external_id": {
+          "name": "external_id",
+          "type": "bigint",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "bigint"
+        },
         "id": {
           "name": "id",
-          "type": "bigint",
+          "type": "uuid",
           "unsigned": false,
           "autoincrement": false,
           "primary": true,
@@ -55,7 +72,7 @@
           "comment": null,
           "collation": null,
           "enumItems": [],
-          "mappedType": "bigint"
+          "mappedType": "uuid"
         },
         "version": {
           "name": "version",
@@ -76,6 +93,14 @@
         }
       },
       "indexes": [
+        {
+          "columnNames": ["external_id"],
+          "composite": false,
+          "constraint": true,
+          "keyName": "tracked_repository_external_id_unique",
+          "primary": false,
+          "unique": true
+        },
         {
           "columnNames": ["id"],
           "composite": false,

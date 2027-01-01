@@ -1,16 +1,16 @@
 import { Command, convertFields } from "@jsisques/ddd-kit/application";
-import { TrackedRepositoryIdValueObject } from "@/contexts/repositories/domain/value-objects/tracked-repository-id/tracked-repository-id.vo";
+import { TrackedRepositoryExternalIdValueObject } from "@/contexts/repositories/domain/value-objects/tracked-repository-external-id/tracked-repository-external-id.vo";
 import type { ITrackedRepositoryDeactivateInput } from "./tracked-repository-deactivate.input";
 import type { ITrackedRepositoryDeactivateResult } from "./tracked-repository-deactivate.result";
 
 export class TrackedRepositoryDeactivateCommand extends Command<ITrackedRepositoryDeactivateResult> {
-  readonly trackedRepositoryId: TrackedRepositoryIdValueObject;
+  readonly externalId: TrackedRepositoryExternalIdValueObject;
 
   constructor(input: ITrackedRepositoryDeactivateInput) {
     super();
     const fields = convertFields(input, {
-      id: (id) => new TrackedRepositoryIdValueObject(id),
+      id: (id) => new TrackedRepositoryExternalIdValueObject(id),
     });
-    this.trackedRepositoryId = fields.id;
+    this.externalId = fields.id;
   }
 }

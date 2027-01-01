@@ -32,7 +32,7 @@ describe("TrackedRepositoryController", () => {
 
     const [dispatched] = dispatch.mock.calls[0]!;
     expect(dispatched).toBeInstanceOf(command);
-    expect(dispatched).toMatchObject({ trackedRepositoryId: { value: 42 } });
+    expect(dispatched).toMatchObject({ externalId: { value: 42 } });
   });
 
   it.each(["nope", "0", "-1", "1.5", "1e3", "0x10"])(

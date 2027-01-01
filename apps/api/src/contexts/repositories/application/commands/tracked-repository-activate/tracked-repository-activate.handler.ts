@@ -33,9 +33,9 @@ export class TrackedRepositoryActivateHandler implements ICommandHandler<Tracked
   ) {}
 
   async execute({
-    trackedRepositoryId,
+    externalId,
   }: TrackedRepositoryActivateCommand): Promise<ITrackedRepositoryActivateResult> {
-    const id = trackedRepositoryId.value;
+    const id = externalId.value;
     // Only what the App was given can be activated. GitHub answers
     // `GET /repositories/{id}` for any public repository, also of other people,
     // so it does not prove that. The list of the installation does.
@@ -44,10 +44,10 @@ export class TrackedRepositoryActivateHandler implements ICommandHandler<Tracked
       throw new RepositoryNotFoundException({ id });
     }
     const trackedRepository =
-      (await this.repository.findById(trackedRepositoryId)) ??
+      (await this.repository.findByExternalId(externalId)) ??
       this.builder
         .create()
-        .withId(trackedRepositoryId)
+        .withExternalId(externalId)
         .withActive(new TrackedRepositoryActiveValueObject(false))
         .withCreatedAt(new DateValueObject(this.clock.now()))
         .build();

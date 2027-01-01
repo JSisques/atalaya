@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { TrackedRepositoryBuilderFactory } from "@/contexts/repositories/domain/builders/tracked-repository/tracked-repository-builder.factory";
 import { TrackedRepositoryMapper } from "./tracked-repository.mapper";
 
-const row = { id: 42, active: true, createdAt: new Date(0), version: 2 };
+const row = {
+  id: "01920000-0000-7000-8000-000000000001",
+  externalId: 42,
+  active: true,
+  createdAt: new Date(0),
+  version: 2,
+};
 
 describe("TrackedRepositoryMapper", () => {
   const mapper = new TrackedRepositoryMapper(
