@@ -132,6 +132,9 @@ context, add it to those lists. It also copies the services `worker` and
 
 ## Check a change
 
+The CI of Atalaya runs the unit tests of this package, but not what it generates:
+scaffold does. After you change a template, generate a context and run its checks.
+
 ```sh
 pnpm exec turbo run check-types lint test --filter=@repo/context-generator
 ```
