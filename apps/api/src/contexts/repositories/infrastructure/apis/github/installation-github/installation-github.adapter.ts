@@ -6,7 +6,7 @@ import type { IGithubConfig } from "@/core/config/github-config";
 import { GithubAppNotConnectedException } from "@/contexts/repositories/domain/exceptions/github-app-not-connected/github-app-not-connected.exception";
 import { GithubUnavailableException } from "@/contexts/repositories/domain/exceptions/github-unavailable/github-unavailable.exception";
 import type { IRepositoryPrimitives } from "@/contexts/repositories/domain/primitives/repository/repository.primitives";
-import type { IInstallationRepository } from "@/contexts/repositories/domain/repositories/installation/installation.repository";
+import type { IGithubInstallationPort } from "@/contexts/repositories/application/ports/github-installation/github-installation.port";
 
 const TIMEOUT = 5_000;
 const PAGE_SIZE = 100;
@@ -40,12 +40,12 @@ const pageSchema = z.object({
 
 /** Reads GitHub at the moment, as the installation of the App. */
 @Injectable()
-export class InstallationGithubAdapter implements IInstallationRepository {
+export class InstallationGithubAdapter implements IGithubInstallationPort {
   constructor(
     @Inject(GITHUB_CONFIG_TOKEN) private readonly config: IGithubConfig,
   ) {}
 
-  async findAll(): Promise<IRepositoryPrimitives[]> {
+  async findRepositories(): Promise<IRepositoryPrimitives[]> {
     const token = await this.installationToken();
     const found: IRepositoryPrimitives[] = [];
     for (let page = 1; ; page++) {

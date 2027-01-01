@@ -15,7 +15,7 @@ const seen = (id: number, pushedAt: string | null) => ({
 describe("RepositoryFindAllHandler", () => {
   it("gives every repository of the installation, the active ones marked, newest push first", async () => {
     const installation = {
-      findAll: vi
+      findRepositories: vi
         .fn()
         .mockResolvedValue([
           seen(1, "2026-01-01T00:00:00Z"),

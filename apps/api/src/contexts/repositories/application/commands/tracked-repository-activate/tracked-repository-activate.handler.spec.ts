@@ -18,29 +18,31 @@ const stored = (active: boolean) =>
     .build();
 
 function setUp(existing: ReturnType<typeof stored> | null = null) {
-  const repositories = {
+  const repository = {
     findById: vi.fn().mockResolvedValue(existing),
     save: vi.fn(),
     delete: vi.fn(),
   };
-  const installation = { findAll: vi.fn().mockResolvedValue([{ id: 42 }]) };
+  const installation = {
+    findRepositories: vi.fn().mockResolvedValue([{ id: 42 }]),
+  };
   const handler = new TrackedRepositoryActivateHandler(
-    repositories,
+    repository,
     installation,
     new TrackedRepositoryBuilderFactory(),
     { now: () => now },
   );
-  return { handler, repositories };
+  return { handler, repository };
 }
 const activate = (id = 42) => new TrackedRepositoryActivateCommand({ id });
 
 describe("TrackedRepositoryActivateHandler", () => {
   it("creates the row the first time, active", async () => {
-    const { handler, repositories } = setUp();
+    const { handler, repository } = setUp();
 
     await expect(handler.execute(activate())).resolves.toEqual({ id: 42 });
 
-    const [saved] = repositories.save.mock.calls[0]!;
+    const [saved] = repository.save.mock.calls[0]!;
     expect(saved.toPrimitives()).toEqual({
       id: 42,
       active: true,
@@ -50,29 +52,29 @@ describe("TrackedRepositoryActivateHandler", () => {
 
   it("activates the stored one", async () => {
     const existing = stored(false);
-    const { handler, repositories } = setUp(existing);
+    const { handler, repository } = setUp(existing);
 
     await handler.execute(activate());
 
-    expect(repositories.save).toHaveBeenCalledWith(existing);
+    expect(repository.save).toHaveBeenCalledWith(existing);
     expect(existing.active.value).toBe(true);
   });
 
   it("saves nothing when it is already active", async () => {
-    const { handler, repositories } = setUp(stored(true));
+    const { handler, repository } = setUp(stored(true));
 
     await handler.execute(activate());
 
-    expect(repositories.save).not.toHaveBeenCalled();
+    expect(repository.save).not.toHaveBeenCalled();
   });
 
   it("fails and stores nothing when the installation does not see the id", async () => {
-    const { handler, repositories } = setUp();
+    const { handler, repository } = setUp();
 
     await expect(handler.execute(activate(7))).rejects.toThrow(
       RepositoryNotFoundException,
     );
-    expect(repositories.save).not.toHaveBeenCalled();
+    expect(repository.save).not.toHaveBeenCalled();
   });
 
   it.each([0, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1])(

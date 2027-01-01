@@ -3,9 +3,9 @@ import type { IQueryHandler } from "@jsisques/ddd-kit/application";
 import { QueryHandler } from "@jsisques/nestjs-kit/cqrs";
 import { Inject } from "@nestjs/common";
 import {
-  INSTALLATION_REPOSITORY_TOKEN,
-  type IInstallationRepository,
-} from "@/contexts/repositories/domain/repositories/installation/installation.repository";
+  GITHUB_INSTALLATION_PORT_TOKEN,
+  type IGithubInstallationPort,
+} from "@/contexts/repositories/application/ports/github-installation/github-installation.port";
 import {
   TRACKED_REPOSITORY_READ_REPOSITORY_TOKEN,
   type ITrackedRepositoryReadRepository,
@@ -17,14 +17,14 @@ import { RepositoryFindAllQuery } from "./repository-find-all.query";
 @QueryHandler(RepositoryFindAllQuery)
 export class RepositoryFindAllHandler implements IQueryHandler<RepositoryFindAllQuery> {
   constructor(
-    @Inject(INSTALLATION_REPOSITORY_TOKEN)
-    private readonly installation: IInstallationRepository,
+    @Inject(GITHUB_INSTALLATION_PORT_TOKEN)
+    private readonly installation: IGithubInstallationPort,
     @Inject(TRACKED_REPOSITORY_READ_REPOSITORY_TOKEN)
     private readonly tracked: ITrackedRepositoryReadRepository,
   ) {}
 
   async execute(): Promise<PaginatedResult<RepositoryViewModel>> {
-    const seen = await this.installation.findAll();
+    const seen = await this.installation.findRepositories();
     const activated = await this.tracked.findByCriteria(
       new Criteria({
         filters: [{ field: "active", operator: "eq", value: true }],

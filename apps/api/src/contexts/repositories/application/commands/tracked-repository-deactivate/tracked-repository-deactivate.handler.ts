@@ -12,16 +12,17 @@ import type { ITrackedRepositoryDeactivateResult } from "./tracked-repository-de
 export class TrackedRepositoryDeactivateHandler implements ICommandHandler<TrackedRepositoryDeactivateCommand> {
   constructor(
     @Inject(TRACKED_REPOSITORY_WRITE_REPOSITORY_TOKEN)
-    private readonly repositories: ITrackedRepositoryWriteRepository,
+    private readonly repository: ITrackedRepositoryWriteRepository,
   ) {}
 
   async execute({
     trackedRepositoryId,
   }: TrackedRepositoryDeactivateCommand): Promise<ITrackedRepositoryDeactivateResult> {
-    const repository = await this.repositories.findById(trackedRepositoryId);
-    if (repository?.active.value) {
-      repository.deactivate();
-      await this.repositories.save(repository);
+    const trackedRepository =
+      await this.repository.findById(trackedRepositoryId);
+    if (trackedRepository?.active.value) {
+      trackedRepository.deactivate();
+      await this.repository.save(trackedRepository);
     }
     return { id: trackedRepositoryId.value };
   }

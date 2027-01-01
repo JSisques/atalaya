@@ -5,7 +5,7 @@ import {
   TRACKED_REPOSITORY_BUILDER_FACTORY_TOKEN,
   TrackedRepositoryBuilderFactory,
 } from "@/contexts/repositories/domain/builders/tracked-repository/tracked-repository-builder.factory";
-import { INSTALLATION_REPOSITORY_TOKEN } from "@/contexts/repositories/domain/repositories/installation/installation.repository";
+import { GITHUB_INSTALLATION_PORT_TOKEN } from "@/contexts/repositories/application/ports/github-installation/github-installation.port";
 import { TRACKED_REPOSITORY_WRITE_REPOSITORY_TOKEN } from "@/contexts/repositories/domain/repositories/tracked-repository-write/tracked-repository-write.repository";
 import { TRACKED_REPOSITORY_READ_REPOSITORY_TOKEN } from "@/contexts/repositories/domain/repositories/tracked-repository-read/tracked-repository-read.repository";
 import { TrackedRepositoryActivateHandler } from "@/contexts/repositories/application/commands/tracked-repository-activate/tracked-repository-activate.handler";
@@ -50,7 +50,7 @@ const INFRASTRUCTURE_REPOSITORIES = [
 
 const INFRASTRUCTURE_ADAPTERS = [
   {
-    provide: INSTALLATION_REPOSITORY_TOKEN,
+    provide: GITHUB_INSTALLATION_PORT_TOKEN,
     useClass: InstallationGithubAdapter,
   },
 ];
