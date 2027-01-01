@@ -15,4 +15,4 @@ What belongs to ddd-kit, nestjs-kit or react-kit is requested as an issue there,
 
 - Phases 1 and 2 wait for kit releases.
 - Each issue asks only for what Atalaya needs.
-- Periodic work uses `@nestjs/schedule` directly: a kit module would add nothing to it.
+- Periodic work runs in the worker, with the jobs module of nestjs-kit ([ADR-0005](0005-stack-from-scaffold.md)). Until 2027-01-01 this said `@nestjs/schedule`.
