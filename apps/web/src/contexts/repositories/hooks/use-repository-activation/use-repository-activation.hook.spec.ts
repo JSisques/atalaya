@@ -14,8 +14,8 @@ describe("useRepositoryActivation", () => {
     "sends $called and changes the list, without reading it again",
     async ({ active, called }) => {
       const items = [
-        { id: 7, active: !active },
-        { id: 8, active: !active },
+        { id: "7", active: !active },
+        { id: "8", active: !active },
       ];
       const calls = {
         find: vi.fn(async () => ({ items })),
@@ -34,16 +34,16 @@ describe("useRepositoryActivation", () => {
       );
       await waitFor(() => expect(result.current.list.data).toBeDefined());
 
-      await act(() => result.current.command.mutateAsync({ id: 7, active }));
+      await act(() => result.current.command.mutateAsync({ id: "7", active }));
 
       expect(calls[called as "activate" | "deactivate"].mock.calls).toEqual([
-        [7],
+        ["7"],
       ]);
       await waitFor(() =>
         expect(result.current.list.data).toEqual({
           items: [
-            { id: 7, active },
-            { id: 8, active: !active },
+            { id: "7", active },
+            { id: "8", active: !active },
           ],
         }),
       );

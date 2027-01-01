@@ -12,7 +12,7 @@ const repository = (
   name: string,
   changes: Partial<RepositoryRestResponseDto> = {},
 ): RepositoryRestResponseDto => ({
-  id,
+  id: String(id),
   name,
   url: `https://github.example/acme/${name}`,
   private: false,
@@ -34,13 +34,13 @@ const problem = (code: string, status: number) =>
 /** Renders the screen over repositories that the actions change. */
 function renderScreen(repositories: RepositoryRestResponseDto[], fakes = {}) {
   let items = repositories;
-  const set = (id: number, active: boolean) => {
+  const set = (id: string, active: boolean) => {
     items = items.map((item) => (item.id === id ? { ...item, active } : item));
   };
   const calls = {
     find: vi.fn(async () => ({ items })),
-    activate: vi.fn(async (id: number) => set(id, true)),
-    deactivate: vi.fn(async (id: number) => set(id, false)),
+    activate: vi.fn(async (id: string) => set(id, true)),
+    deactivate: vi.fn(async (id: string) => set(id, false)),
     ...fakes,
   };
   render(
@@ -168,7 +168,7 @@ describe("RepositoryListScreen", () => {
     await userEvent.click(button("Activate web"));
 
     await waitFor(() => expect(button("Deactivate web")).toBeDefined());
-    expect(calls.activate.mock.calls).toEqual([[3]]);
+    expect(calls.activate.mock.calls).toEqual([["3"]]);
     expect(within(row("web")).getByText("Active")).toBeDefined();
     expect(document.activeElement).toBe(button("Deactivate web"));
     expect(screen.getByRole("radio", { name: "Active 2" })).toBeDefined();
@@ -196,7 +196,7 @@ describe("RepositoryListScreen", () => {
     );
 
     await waitFor(() => expect(button("Activate api")).toBeDefined());
-    expect(calls.deactivate.mock.calls).toEqual([[1]]);
+    expect(calls.deactivate.mock.calls).toEqual([["1"]]);
     await waitFor(() =>
       expect(document.activeElement).toBe(button("Activate api")),
     );

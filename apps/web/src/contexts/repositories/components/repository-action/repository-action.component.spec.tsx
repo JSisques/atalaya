@@ -12,7 +12,7 @@ describe("RepositoryAction", () => {
     render(
       <TestProviders dependencies={fakeRepositoryClient({ activate })}>
         <RepositoryAction
-          repository={{ id: 7, name: "api", active: false }}
+          repository={{ id: "7", name: "api", active: false }}
           onAct={onAct}
         />
       </TestProviders>,
@@ -21,6 +21,6 @@ describe("RepositoryAction", () => {
     await userEvent.click(screen.getByRole("button", { name: "Activate api" }));
 
     expect(onAct).toHaveBeenCalledOnce();
-    await waitFor(() => expect(activate).toHaveBeenCalledWith(7));
+    await waitFor(() => expect(activate).toHaveBeenCalledWith("7"));
   });
 });

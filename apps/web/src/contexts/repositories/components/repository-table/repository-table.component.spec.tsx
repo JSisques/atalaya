@@ -10,7 +10,7 @@ describe("RepositoryTable", () => {
         <RepositoryTable
           repositories={[
             {
-              id: 1,
+              id: "1",
               name: "api",
               url: "https://github.example/acme/api",
               private: true,

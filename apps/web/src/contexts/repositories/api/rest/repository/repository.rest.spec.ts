@@ -22,22 +22,22 @@ describe("findRepositories", () => {
 });
 
 describe("activateRepository", () => {
-  it("puts its activation", async () => {
+  it("puts its activation, with its id encoded", async () => {
     const put = vi.fn().mockResolvedValue(undefined);
 
-    await activateRepository(client({ put }), { id: 7 });
+    await activateRepository(client({ put }), { id: "a/7" });
 
-    expect(put.mock.calls).toEqual([["/v1/repositories/7/activation"]]);
+    expect(put.mock.calls).toEqual([["/v1/repositories/a%2F7/activation"]]);
   });
 });
 
 describe("deactivateRepository", () => {
-  it("deletes its activation", async () => {
+  it("deletes its activation, with its id encoded", async () => {
     const remove = vi.fn().mockResolvedValue(undefined);
 
-    await deactivateRepository(client({ delete: remove }), { id: 7 });
+    await deactivateRepository(client({ delete: remove }), { id: "a/7" });
 
-    expect(remove.mock.calls).toEqual([["/v1/repositories/7/activation"]]);
+    expect(remove.mock.calls).toEqual([["/v1/repositories/a%2F7/activation"]]);
   });
 });
 

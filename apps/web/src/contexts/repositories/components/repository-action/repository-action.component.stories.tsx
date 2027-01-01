@@ -10,7 +10,7 @@ export default {
 export function Pending() {
   return (
     <RepositoryAction
-      repository={{ id: 1, name: "api", active: false }}
+      repository={{ id: "1", name: "api", active: false }}
       onAct={() => {}}
     />
   );
@@ -19,7 +19,7 @@ export function Pending() {
 export function Active() {
   return (
     <RepositoryAction
-      repository={{ id: 1, name: "api", active: true }}
+      repository={{ id: "1", name: "api", active: true }}
       onAct={() => {}}
     />
   );

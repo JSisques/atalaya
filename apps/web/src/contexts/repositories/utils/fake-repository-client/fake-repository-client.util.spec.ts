@@ -13,7 +13,7 @@ describe("fakeRepositoryClient", () => {
     await http!.delete("/v1/repositories/8/activation");
 
     expect(find).toHaveBeenCalledOnce();
-    expect(activate).toHaveBeenCalledWith(7);
-    expect(deactivate).toHaveBeenCalledWith(8);
+    expect(activate).toHaveBeenCalledWith("7");
+    expect(deactivate).toHaveBeenCalledWith("8");
   });
 });

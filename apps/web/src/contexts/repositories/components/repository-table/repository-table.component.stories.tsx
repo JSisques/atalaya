@@ -17,8 +17,8 @@ export function Default() {
   return (
     <RepositoryTable
       repositories={[
-        { ...repository, id: 1, name: "api", fork: false, active: true },
-        { ...repository, id: 2, name: "docs", fork: true, active: false },
+        { ...repository, id: "1", name: "api", fork: false, active: true },
+        { ...repository, id: "2", name: "docs", fork: true, active: false },
       ]}
       onAct={() => {}}
     />

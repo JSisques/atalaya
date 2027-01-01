@@ -13,8 +13,8 @@ function dependencies(active: boolean) {
   return fakeRepositoryClient({
     find: async () => ({
       items: [
-        { ...repository, id: 1, name: "api", active },
-        { ...repository, id: 2, name: "docs", active: false },
+        { ...repository, id: "1", name: "api", active },
+        { ...repository, id: "2", name: "docs", active: false },
       ],
     }),
   });

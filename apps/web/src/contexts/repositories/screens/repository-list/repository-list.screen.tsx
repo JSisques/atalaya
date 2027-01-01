@@ -33,7 +33,7 @@ export function RepositoryListScreen() {
   const [page, setPage] = useState(1);
   // The order of when a repository was activated or deactivated, so its row
   // stays where it was pressed.
-  const [held, setHeld] = useState<readonly number[]>();
+  const [held, setHeld] = useState<readonly string[]>();
   const searchInput = useRef<HTMLInputElement>(null);
 
   const repositories = data?.items ?? [];

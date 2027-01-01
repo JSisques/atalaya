@@ -24,12 +24,12 @@ export async function activateRepository(
   { http = httpClient }: Pick<IDependencies, "http">,
   { id }: Pick<IRepository, "id">,
 ): Promise<void> {
-  await http.put(`/v1/repositories/${id}/activation`);
+  await http.put(`/v1/repositories/${encodeURIComponent(id)}/activation`);
 }
 
 export async function deactivateRepository(
   { http = httpClient }: Pick<IDependencies, "http">,
   { id }: Pick<IRepository, "id">,
 ): Promise<void> {
-  await http.delete(`/v1/repositories/${id}/activation`);
+  await http.delete(`/v1/repositories/${encodeURIComponent(id)}/activation`);
 }

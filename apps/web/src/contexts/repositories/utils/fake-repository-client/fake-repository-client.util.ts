@@ -3,11 +3,11 @@ import type { IDependencies } from "@/core/dependencies/dependencies";
 
 interface IFakeRepositories {
   readonly find?: (signal?: AbortSignal) => Promise<unknown>;
-  readonly activate?: (id: number) => unknown;
-  readonly deactivate?: (id: number) => unknown;
+  readonly activate?: (id: string) => unknown;
+  readonly deactivate?: (id: string) => unknown;
 }
 
-const idOf = (url: string) => Number(url.split("/").at(-2));
+const idOf = (url: string) => decodeURIComponent(url.split("/").at(-2)!);
 
 /** The repositories of the api for the specs and the stories of `repositories`. */
 export function fakeRepositoryClient({
