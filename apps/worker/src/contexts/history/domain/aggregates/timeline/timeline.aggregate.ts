@@ -4,6 +4,7 @@ import {
 } from "@jsisques/ddd-kit/domain";
 import { FactObservedEvent } from "@/contexts/history/domain/events/fact-observed/fact-observed.event";
 import type { IGithubFact } from "@/contexts/history/domain/interfaces/github-fact/github-fact.interface";
+import type { IFactObservedPrimitives } from "@/contexts/history/domain/primitives/fact-observed/fact-observed.primitives";
 import { FactKeyValueObject } from "@/contexts/history/domain/value-objects/fact-key/fact-key.vo";
 import { TimelineIdValueObject } from "@/contexts/history/domain/value-objects/timeline-id/timeline-id.vo";
 
@@ -14,12 +15,18 @@ export interface ITimelineProps {
 /** What happened to one subject of GitHub, each fact once. */
 export class TimelineAggregate extends EventSourcedAggregateRoot<TimelineIdValueObject> {
   private readonly keys = new Set<string>();
+  private readonly observed: (IGithubFact & IFactObservedPrimitives)[] = [];
   /** The one of the latest status fact: facts arrive out of order. */
   private status?: { id: string | null; at: number };
 
   /** Only `TimelineBuilder` calls it. */
   constructor(props: ITimelineProps) {
     super(props.id);
+  }
+
+  /** In the order in which they were stored. */
+  get facts(): readonly (IGithubFact & IFactObservedPrimitives)[] {
+    return this.observed;
   }
 
   /**
@@ -41,6 +48,7 @@ export class TimelineAggregate extends EventSourcedAggregateRoot<TimelineIdValue
   protected handleChange(event: DomainEvent): void {
     const { data } = event as FactObservedEvent;
     this.keys.add(data.key);
+    this.observed.push(data);
     if (data.kind !== "status-changed") return;
     const at = Date.parse(data.happenedAt);
     if (!this.status || at >= this.status.at) {

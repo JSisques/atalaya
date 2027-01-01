@@ -53,6 +53,7 @@ describe("History import (e2e)", () => {
   let imports: { id: string; postponed_until: Date | null }[] = [];
   let github: Awaited<ReturnType<typeof startFakeGithub>>;
   let queue: ReturnType<typeof openQueue>;
+  let projections: ReturnType<typeof openQueue>;
   let app: INestApplication;
 
   const sql = <T = Record<string, unknown>>(
@@ -123,6 +124,9 @@ describe("History import (e2e)", () => {
     // The tests drive the import: the schedule must not run it at once with them.
     queue = openQueue("repository-import");
     await queue.queue.pause();
+    // Its facts must not reach the tables of the developer.
+    projections = openQueue("timeline-projection");
+    await projections.queue.pause();
     app = await startApp();
     others = (
       await sql<{ external_id: string }>(
@@ -158,6 +162,7 @@ describe("History import (e2e)", () => {
     }
     await app.close();
     await queue.remove();
+    await projections.remove();
     process.env["GITHUB_API_URL"] = url;
   });
 
