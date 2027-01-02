@@ -90,9 +90,9 @@ its REST API. What it can see comes from the permissions of the App, which are
 set in GitHub, and from the repositories of its installation. The App is private,
 so it has one installation at most.
 
-To [move a card](#board), the App needs the repository permission **Issues** set
-to read and write. The API writes with the token of the owner, not with the one
-of the installation.
+To [move a card](#move-a-card) and to [work with issues](#work-with-issues), the
+App needs the repository permission **Issues** set to read and write. The API
+does both with the token of the owner, not with the one of the installation.
 
 The App is also how the owner [signs in](#authentication). In its settings:
 
@@ -329,12 +329,17 @@ the App has no installation, it is suspended or GitHub rejects its credentials
 
 The issues and pull requests of every active repository, read from the tables of
 the [worker](../worker/README.md), which therefore needs its migrations applied.
-Reading the board does not call GitHub; moving a card does.
+Reading the board does not call GitHub; moving a card, and working with its
+issue, does.
 
-| Endpoint               | Permission    | Answer                                               |
-| ---------------------- | ------------- | ---------------------------------------------------- |
-| `GET /v1/board`        | `board.read`  | `{ items }`: every card, newest first. Not paginated |
-| `POST /v1/board/moves` | `board.write` | 204. The body is `{ id, column }`                    |
+| Endpoint                          | Permission    | Answer                                                                                  |
+| --------------------------------- | ------------- | --------------------------------------------------------------------------------------- |
+| `GET /v1/board`                   | `board.read`  | `{ items }`: every card, newest first. Not paginated                                    |
+| `POST /v1/board/moves`            | `board.write` | 204. The body is `{ id, column }`                                                       |
+| `POST /v1/board/issues`           | `board.write` | 201 `{ id, project, number }`. The body is `{ repositoryId, type, title, description }` |
+| `GET /v1/board/issues/detail?id=` | `board.read`  | `{ id, title, description, author, comments, commentCount }`, read from GitHub          |
+| `PATCH /v1/board/issues`          | `board.write` | 204. The body is `{ id, title?, description? }`, with at least one of them              |
+| `POST /v1/board/comments`         | `board.write` | 204. The body is `{ id, body }`                                                         |
 
 Each item is an issue or an open pull request that closes none, with its
 `column`: `backlog`, `in-progress`, `in-review` or `done`. A closed issue is in
@@ -360,6 +365,38 @@ tables. So the API keeps the move in its table `issue_move`, and the board shows
 it while the row of the worker is still the one of the move, for 2 hours at most.
 See [ADR-0012](../../docs/decisions/0012-the-board-shows-a-move-before-the-worker-reads-it.md).
 
+#### Work with issues
+
+Everything is done in GitHub with the token of the owner, so he is the author.
+To close an issue, [move it](#move-a-card) to `done`.
+
+- A new issue needs the `id` of an active repository, and its `type` is `feature`
+  or `bug`, which gives the label `enhancement` or `bug`.
+- The title is trimmed and has 1 to 256 characters. A description and a comment
+  have at most 65536, are sent as typed, and a comment has some text. An empty
+  description in an edit deletes it.
+- The detail has the last 100 comments, oldest first, and `commentCount` says how
+  many there are. An `author` is `null` for a deleted account.
+
+| Code                         | Status | When                                                                                  |
+| ---------------------------- | ------ | ------------------------------------------------------------------------------------- |
+| `BOARD_ITEM_NOT_FOUND`       | 404    | The `id` is not an issue on the board                                                 |
+| `BOARD_REPOSITORY_NOT_FOUND` | 404    | The `repositoryId` is not an active repository of the installation                    |
+| `GITHUB_SIGN_IN_REQUIRED`    | 403    | There is no token of the owner that GitHub takes. Sign in again                       |
+| `GITHUB_ISSUE_REJECTED`      | 422    | GitHub refused the request, or did not give the issue                                 |
+| `GITHUB_ISSUE_UNCONFIRMED`   | 503    | A new issue or comment was sent with no valid answer, or the new issue was not stored |
+| `GITHUB_ISSUE_FAILED`        | 503    | Any other failure, such as no answer in 5 seconds to an edit or to the detail         |
+
+After `GITHUB_ISSUE_UNCONFIRMED`, GitHub may have the issue or the comment: look
+there before you send it again. The API never sends it again by itself.
+
+The API stores no description and no comment. It keeps a new issue in its table
+`issue_creation` until the worker reads it, and a new title in `issue_rename`
+while the worker has the former one, both for 2 hours at most. See
+[ADR-0013](../../docs/decisions/0013-the-board-shows-new-issues-and-titles-before-the-worker-reads-them.md).
+
+A JSON body can have 512 kB, and a longer one is answered 413.
+
 ### MCP
 
 `POST /mcp`, stateless streamable HTTP. A request with an
@@ -379,13 +416,13 @@ is `AUTH_OWNER_ID`. Any other gets 403 (`ACCOUNT_NOT_ALLOWED`), and its token is
 not stored.
 
 The API keeps the token that GitHub gives to the owner, to
-[move cards](#move-a-card) as the owner
+[move cards](#move-a-card) and [work with issues](#work-with-issues) as the owner
 ([ADR-0011](../../docs/decisions/0011-the-user-token-is-stored-encrypted.md)):
 
 - The table `github_token` has one row. The tokens are encrypted with a key
   derived from `AUTH_CLIENT_SECRET`, so after rotating that secret the owner has
   to sign in again.
-- A token that ends is refreshed before a write. The App can also have the
+- A token that ends is refreshed before it is used. The App can also have the
   expiration of user tokens off.
 - Signing out of the last open session deletes the row.
 

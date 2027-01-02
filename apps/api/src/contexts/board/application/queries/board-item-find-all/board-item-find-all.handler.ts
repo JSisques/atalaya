@@ -37,7 +37,7 @@ export class BoardItemFindAllHandler implements IQueryHandler<BoardItemFindAllQu
         item: new BoardItemViewModel({
           id: issue.id,
           type: BoardItemTypeEnum.ISSUE,
-          project: this.projectOf(issue.repositoryUrl),
+          project: BoardItemViewModel.projectOf(issue.repositoryUrl),
           number: issue.number,
           title: issue.title,
           url: issue.url,
@@ -50,7 +50,7 @@ export class BoardItemFindAllHandler implements IQueryHandler<BoardItemFindAllQu
             return found
               ? [
                   {
-                    project: this.projectOf(found.repositoryUrl),
+                    project: BoardItemViewModel.projectOf(found.repositoryUrl),
                     number: found.number,
                     title: found.title,
                     url: found.url,
@@ -75,7 +75,7 @@ export class BoardItemFindAllHandler implements IQueryHandler<BoardItemFindAllQu
           item: new BoardItemViewModel({
             id: found.id,
             type: BoardItemTypeEnum.PULL_REQUEST,
-            project: this.projectOf(found.repositoryUrl),
+            project: BoardItemViewModel.projectOf(found.repositoryUrl),
             number: found.number,
             title: found.title,
             url: found.url,
@@ -91,10 +91,5 @@ export class BoardItemFindAllHandler implements IQueryHandler<BoardItemFindAllQu
       .sort((a, b) => b.date.getTime() - a.date.getTime())
       .map(({ item }) => item);
     return new PaginatedResult(items, items.length, 1, items.length);
-  }
-
-  /** The name of the repository of a url of GitHub: `/{owner}/{name}/...`. */
-  private projectOf(url: string): string {
-    return new URL(url).pathname.split("/")[2]!;
   }
 }

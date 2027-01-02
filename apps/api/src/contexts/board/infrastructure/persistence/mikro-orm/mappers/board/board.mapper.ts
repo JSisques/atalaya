@@ -30,6 +30,7 @@ export class BoardMapper {
         STATUS_COLUMNS.get(record.statusId ?? "") ?? BoardColumnEnum.BACKLOG,
       status: record.statusName ?? null,
       pullRequests: record.pullRequests,
+      workerTitle: record.workerTitle,
       workerStatusId: record.workerStatusId ?? null,
       workerClosedAt: record.workerClosedAt ?? null,
     };

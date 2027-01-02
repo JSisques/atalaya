@@ -12,6 +12,12 @@ describe("BoardReadMikroOrmRepository", () => {
     new BoardMapper(),
   );
 
+  it("finds an issue by its id, and nothing when it is not stored", async () => {
+    await expect(repository.findIssue("1")).resolves.toBeNull();
+
+    expect(find).toHaveBeenLastCalledWith(BoardIssueEntity, { id: "1" });
+  });
+
   it("finds the open issues and the ones closed since a date", async () => {
     await expect(repository.findIssues(new Date(1))).resolves.toEqual([]);
 

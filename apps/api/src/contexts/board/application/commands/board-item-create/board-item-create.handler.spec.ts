@@ -1,0 +1,108 @@
+import { inspect } from "node:util";
+import { describe, expect, it, vi } from "vitest";
+import { BoardIssueTypeEnum } from "@/contexts/board/domain/enums/board-issue-type/board-issue-type.enum";
+import { BoardRepositoryNotFoundException } from "@/contexts/board/domain/exceptions/board-repository-not-found/board-repository-not-found.exception";
+import { GithubIssueUnconfirmedException } from "@/contexts/board/domain/exceptions/github-issue-unconfirmed/github-issue-unconfirmed.exception";
+import { BoardItemCreateCommand } from "./board-item-create.command";
+import { BoardItemCreateHandler } from "./board-item-create.handler";
+import type { IBoardItemCreateInput } from "./board-item-create.input";
+
+const now = new Date("2026-03-20T12:00:00.000Z");
+const url = "https://github.example/acme/sample-app";
+const created = {
+  number: 7,
+  title: "sample",
+  url: `${url}/issues/7`,
+  openedAt: now,
+  statusId: "3",
+  statusName: "Todo",
+};
+
+function setUp() {
+  const catalog = {
+    findActive: vi.fn(async (id: string) => (id === "42" ? { url } : null)),
+  };
+  const github = { create: vi.fn().mockResolvedValue(created) };
+  const issues = { saveCreation: vi.fn(), saveRename: vi.fn() };
+  const handler = new BoardItemCreateHandler(catalog, github as never, issues, {
+    now: () => now,
+  });
+  return { handler, github, issues };
+}
+const command = (fields: Partial<IBoardItemCreateInput> = {}) =>
+  new BoardItemCreateCommand({
+    repositoryId: "42",
+    type: BoardIssueTypeEnum.BUG,
+    title: "sample",
+    description: "",
+    ...fields,
+  });
+
+describe("BoardItemCreateHandler", () => {
+  it("creates the issue in GitHub and keeps it with the id of the worker", async () => {
+    const { handler, github, issues } = setUp();
+
+    await expect(
+      handler.execute(
+        command({ title: "  sample ", description: "  as typed\n" }),
+      ),
+    ).resolves.toEqual({
+      id: "42/issue/7",
+      project: "sample-app",
+      number: 7,
+    });
+
+    expect(github.create).toHaveBeenCalledWith(url, {
+      type: BoardIssueTypeEnum.BUG,
+      title: "sample",
+      description: "  as typed\n",
+    });
+    expect(issues.saveCreation).toHaveBeenCalledWith({
+      ...created,
+      issueId: "42/issue/7",
+      repositoryId: "42",
+      createdAt: now,
+    });
+  });
+
+  it("makes no issue in a repository that is not active", async () => {
+    const { handler, github } = setUp();
+
+    await expect(
+      handler.execute(command({ repositoryId: "1" })),
+    ).rejects.toThrow(BoardRepositoryNotFoundException);
+    expect(github.create).not.toHaveBeenCalled();
+  });
+
+  it("does not confirm an issue that it could not store, nor quotes it", async () => {
+    const { handler, issues } = setUp();
+    issues.saveCreation.mockRejectedValue(new Error("values ('sample')"));
+
+    const error = await handler.execute(command()).catch((thrown) => thrown);
+
+    expect(error).toBeInstanceOf(GithubIssueUnconfirmedException);
+    expect(inspect(error, { depth: 10 })).not.toContain("sample'");
+  });
+
+  it.each([
+    { title: " " },
+    { title: "a".repeat(257) },
+    { title: "a\0b" },
+    { description: "a".repeat(65_537) },
+    { repositoryId: " " },
+    { type: "task" as BoardIssueTypeEnum },
+  ])("rejects %o", (fields) => {
+    expect(() => command(fields)).toThrow(
+      expect.objectContaining({ code: "INVALID_REQUEST" }),
+    );
+  });
+
+  it("takes the longest title and description", () => {
+    expect(() =>
+      command({
+        title: ` ${"a".repeat(256)} `,
+        description: "a".repeat(65_536),
+      }),
+    ).not.toThrow();
+  });
+});

@@ -34,8 +34,8 @@ export class BoardItemMoveHandler implements ICommandHandler<BoardItemMoveComman
     const now = this.clock.now();
     const issue = await this.moves.findIssue(id);
     // Only what is on the board can be moved, and of it only the issues.
-    const doneSince = now.getTime() - DONE_WINDOW_MS;
-    if (!issue || (issue.closedAt && issue.closedAt.getTime() < doneSince)) {
+    const doneSince = new Date(now.getTime() - DONE_WINDOW_MS);
+    if (!issue || !BoardItemViewModel.isOnBoard(issue, doneSince)) {
       throw new BoardItemNotFoundException({ id });
     }
     // Else a card with another status of the column, such as Todo, would change.

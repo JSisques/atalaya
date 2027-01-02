@@ -14,6 +14,11 @@ export class BoardReadMikroOrmRepository implements IBoardReadRepository {
     private readonly mapper: BoardMapper,
   ) {}
 
+  async findIssue(id: string): Promise<IBoardIssue | null> {
+    const [record] = await this.em.fork().find(BoardIssueEntity, { id });
+    return record ? this.mapper.toIssue(record) : null;
+  }
+
   async findIssues(closedSince: Date): Promise<IBoardIssue[]> {
     const records = await this.em.fork().find(BoardIssueEntity, {
       $or: [{ closedAt: null }, { closedAt: { $gte: closedSince } }],

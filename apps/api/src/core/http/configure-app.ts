@@ -15,5 +15,9 @@ export function configureApp(app: NestExpressApplication): void {
 
   app.use(helmet());
 
+  // The longest text of an issue, 65536 characters, escaped in JSON. The
+  // default, 100kb, would answer 413 to it.
+  app.useBodyParser("json", { limit: "512kb" });
+
   app.enableVersioning(REST_VERSIONING);
 }

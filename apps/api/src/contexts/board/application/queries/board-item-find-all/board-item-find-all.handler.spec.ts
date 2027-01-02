@@ -28,6 +28,7 @@ const issue = (
   pullRequests: [],
   workerStatusId: null,
   workerClosedAt: null,
+  workerTitle: "sample",
   ...props,
 });
 
@@ -52,6 +53,7 @@ async function run(
   pullRequests: IBoardPullRequest[] = [],
 ) {
   const board = {
+    findIssue: vi.fn(),
     findIssues: vi.fn().mockResolvedValue(issues),
     findPullRequests: vi.fn().mockResolvedValue(pullRequests),
   };

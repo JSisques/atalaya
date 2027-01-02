@@ -46,6 +46,19 @@ export class BoardItemViewModel {
     return issue.closedAt ? BoardColumnEnum.DONE : issue.statusColumn;
   }
 
+  /** A closed issue leaves the board when it closed before `doneSince`. */
+  static isOnBoard(
+    issue: Pick<IBoardIssue, "closedAt">,
+    doneSince: Date,
+  ): boolean {
+    return !issue.closedAt || issue.closedAt >= doneSince;
+  }
+
+  /** The name of the repository of a url of GitHub: `/{owner}/{name}/...`. */
+  static projectOf(url: string): string {
+    return new URL(url).pathname.split("/")[2]!;
+  }
+
   constructor(props: IBoardItemViewModelProps) {
     this.id = props.id;
     this.type = props.type;

@@ -19,6 +19,7 @@ const issue = {
   pullRequests: ["2"],
   workerStatusId: null,
   workerClosedAt: null,
+  workerTitle: "sample",
 };
 const pullRequest = {
   ...common,
@@ -41,6 +42,7 @@ describe("BoardMapper", () => {
         statusName: "Not planned",
         workerStatusId: "4",
         workerClosedAt: new Date(2),
+        workerTitle: "sample",
       }),
     ).toEqual({
       ...common,
@@ -51,6 +53,7 @@ describe("BoardMapper", () => {
       pullRequests: ["2"],
       workerStatusId: "4",
       workerClosedAt: new Date(2),
+      workerTitle: "sample",
     });
   });
 
