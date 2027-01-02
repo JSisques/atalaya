@@ -318,7 +318,8 @@ alone exec -T backup sh -c "backup outside $file | restore -"
 [ "$(log)" = "$log_before" ]
 [ "$(issues)" = "$issues_before" ]
 
-sql -d atalaya -c 'DELETE FROM timeline_projection' -c "UPDATE issue SET title = 'wrong'"
+sql -d atalaya -c "UPDATE issue SET title = 'wrong'"
+alone exec -T backup psql -c 'delete from timeline_projection'
 docker compose up -d --wait worker
 eventually projected
 [ "$(issues)" = "$issues_before" ]

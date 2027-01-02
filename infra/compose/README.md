@@ -369,7 +369,7 @@ so the dashboard works at once. To build the projections again from the restored
 which the worker does within a minute:
 
 ```sh
-docker compose exec postgres psql -U atalaya -c 'delete from timeline_projection'
+docker compose exec backup psql -c 'delete from timeline_projection'
 ```
 
 On a new server, [deploy](#deploy) first, with the settings of the bucket and the same
@@ -401,7 +401,8 @@ PostgreSQL, so that it does not depend on the cluster.
 
 2. Run `docker compose up -d --wait`.
 
-The version of PostgreSQL can be 18 or earlier. To restore, the user has to own the
+PostgreSQL has to be version 18: a backup of an earlier one cannot be restored into it.
+To restore, the user has to own the
 database, have `CREATEDB` and be able to connect to the database `postgres`. The
 commands are the same, but stop and start the apps
 [where they run](../kubernetes/README.md#restore-a-backup).
