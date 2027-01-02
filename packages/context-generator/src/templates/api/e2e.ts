@@ -697,7 +697,7 @@ function mcp(context: IContext): IBody {
 
   beforeAll(async () => {
     app = await startApp();
-    const authorization = \`Bearer \${await accessToken()}\`;
+    const authorization = \`Bearer \${process.env["MCP_TOKEN"]}\`;
     const url = \`\${await app.getUrl()}/mcp\`.replace("[::1]", "localhost");
     client = new Client({ name: "e2e", version: "1.0.0" });
     await client.connect(

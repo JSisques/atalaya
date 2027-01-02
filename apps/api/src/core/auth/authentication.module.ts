@@ -4,6 +4,7 @@ import { Module } from "@nestjs/common";
 import { loadAuthConfig } from "@/core/config/auth-config";
 import { AUTH_CONFIG_TOKEN } from "@/core/config/auth-config-token.constants";
 import { AccessTokens } from "./access-tokens";
+import { McpAuthenticator } from "./mcp-authenticator";
 import { OwnerAuthenticator } from "./owner-authenticator";
 import { OwnerAuthorizer } from "./owner-authorizer";
 
@@ -17,13 +18,11 @@ const CORE_PROVIDERS = [
   { provide: AUTHORIZER, useClass: OwnerAuthorizer },
 ];
 
-const MCP_PROVIDERS = [
-  { provide: AUTHENTICATOR, useExisting: OwnerAuthenticator },
-];
+const MCP_PROVIDERS = [{ provide: AUTHENTICATOR, useClass: McpAuthenticator }];
 
 const EXPORTS = [AUTH_CONFIG_TOKEN, AccessTokens];
 
-/** Who calls: the owner, or nobody. */
+/** Who calls: the owner, one of his AIs, or nobody. */
 @Module({
   providers: [...CORE_PROVIDERS, ...MCP_PROVIDERS],
   exports: [...EXPORTS],

@@ -15,7 +15,7 @@ import { BoardPullRequestStateEnum } from "@/contexts/board/domain/enums/board-p
 import { BoardItemViewModel } from "@/contexts/board/domain/view-models/board-item/board-item.view-model";
 import { BoardItemFindAllQuery } from "./board-item-find-all.query";
 
-/** All the cards of the board in a single page, newest first. */
+/** The cards of the board that match, in a single page, newest first. */
 @QueryHandler(BoardItemFindAllQuery)
 export class BoardItemFindAllHandler implements IQueryHandler<BoardItemFindAllQuery> {
   constructor(
@@ -24,7 +24,11 @@ export class BoardItemFindAllHandler implements IQueryHandler<BoardItemFindAllQu
     @Inject(CLOCK_TOKEN) private readonly clock: IClock,
   ) {}
 
-  async execute(): Promise<PaginatedResult<BoardItemViewModel>> {
+  async execute({
+    text,
+    project,
+    notPlanned,
+  }: BoardItemFindAllQuery): Promise<PaginatedResult<BoardItemViewModel>> {
     const issues = await this.board.findIssues(
       new Date(this.clock.now().getTime() - DONE_WINDOW_MS),
     );
@@ -89,7 +93,16 @@ export class BoardItemFindAllHandler implements IQueryHandler<BoardItemFindAllQu
     ];
     const items = cards
       .sort((a, b) => b.date.getTime() - a.date.getTime())
-      .map(({ item }) => item);
+      .map(({ item }) => item)
+      // The same as the filters of the web app, in its `board.screen.tsx`.
+      .filter(
+        (item) =>
+          (notPlanned || !item.isNotPlanned) &&
+          (!project || item.project === project) &&
+          `${item.title} ${item.project} #${item.number}`
+            .toLowerCase()
+            .includes(text),
+      );
     return new PaginatedResult(items, items.length, 1, items.length);
   }
 }

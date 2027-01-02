@@ -119,6 +119,7 @@ You need, all reachable from the cluster, a PostgreSQL and a Redis that deletes 
    | `REDIS_URL`              | yes      | URL of Redis                                                        |
    | `AUTH_CLIENT_SECRET`     | yes      | Client secret of the GitHub App                                     |
    | `GITHUB_APP_PRIVATE_KEY` | yes      | Private key of the GitHub App, in base64 and in one line            |
+   | `MCP_TOKEN`              | no       | Opens the [MCP](../../apps/api/README.md#mcp) of the API            |
    | `METRICS_TOKEN`          | no       | Turns on the [metrics](../../apps/api/README.md#metrics) of the API |
 
    Without the URL of the database or of Redis, the deployment stops at the

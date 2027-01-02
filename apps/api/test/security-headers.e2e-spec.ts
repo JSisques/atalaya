@@ -1,7 +1,6 @@
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { accessToken } from "./access-token";
 import { startApp } from "./start-app";
 
 const JSON_TYPE = "application/json";
@@ -9,8 +8,6 @@ const MCP_ACCEPT = "application/json, text/event-stream";
 const MCP_PING = { jsonrpc: "2.0", id: 1, method: "ping" };
 
 type Http = ReturnType<typeof request>;
-
-let token: string;
 
 const ANSWERS: [string, number, (http: Http) => request.Test][] = [
   ["health", 200, (http) => http.get("/health/live")],
@@ -26,7 +23,7 @@ const ANSWERS: [string, number, (http: Http) => request.Test][] = [
     (http) =>
       http
         .post("/mcp")
-        .auth(token, { type: "bearer" })
+        .auth(process.env["MCP_TOKEN"]!, { type: "bearer" })
         .set("accept", MCP_ACCEPT)
         .send(MCP_PING),
   ],
@@ -47,7 +44,6 @@ describe("Security headers (e2e)", () => {
 
   beforeAll(async () => {
     app = await startApp();
-    token = await accessToken();
   });
 
   afterAll(async () => {

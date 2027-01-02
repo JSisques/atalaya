@@ -1,3 +1,5 @@
+import { resolveBearerToken } from "./bearer-token";
+
 export interface IAuthConfig {
   /** The id of the only GitHub account that can enter. */
   ownerId: string;
@@ -6,6 +8,8 @@ export interface IAuthConfig {
   clientSecret: string;
   /** The `/auth/callback` of the web app, whose origin is the one allowed. */
   redirectUri: string;
+  /** The only token that the MCP takes. Without it, the MCP rejects everyone. */
+  mcpToken: string | undefined;
 }
 
 // The code and the state are added to it, so it has no query of its own.
@@ -22,7 +26,8 @@ function isRedirectUri(value: string): boolean {
 
 /**
  * Validates who can sign in and how, so it fails at startup. Apart from
- * `loadConfig`: the migrations need none of it. The errors never have the secret.
+ * `loadConfig`: the migrations need none of it. The errors never have
+ * the secrets.
  */
 export function loadAuthConfig(
   env: Record<string, string | undefined>,
@@ -68,5 +73,6 @@ export function loadAuthConfig(
     clientId,
     clientSecret,
     redirectUri: new URL(redirectUri).href,
+    mcpToken: resolveBearerToken("MCP_TOKEN", env["MCP_TOKEN"]),
   };
 }

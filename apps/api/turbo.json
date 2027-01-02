@@ -32,6 +32,7 @@
         "GITHUB_APP_ID",
         "GITHUB_APP_PRIVATE_KEY",
         "GITHUB_URL",
+        "MCP_TOKEN",
         "METRICS_TOKEN",
         "OTEL_*",
         "PORT",

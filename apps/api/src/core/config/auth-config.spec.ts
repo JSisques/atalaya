@@ -39,6 +39,16 @@ describe("loadAuthConfig", () => {
     );
   });
 
+  it("reads the token of the MCP, which can be missing", () => {
+    expect(loadAuthConfig(env).mcpToken).toBeUndefined();
+    expect(loadAuthConfig({ ...env, MCP_TOKEN: " s3cret\n" }).mcpToken).toBe(
+      "s3cret",
+    );
+    expect(() => loadAuthConfig({ ...env, MCP_TOKEN: "two words" })).toThrow(
+      /^Invalid MCP_TOKEN: expected only letters, digits and -._~\+\/=$/,
+    );
+  });
+
   it.each(["octocat", "0", "-1", "1.5", "042"])(
     "rejects the owner %s, which is not an id",
     (id) => {

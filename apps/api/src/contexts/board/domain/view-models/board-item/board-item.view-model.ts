@@ -1,4 +1,4 @@
-import type { BoardCloseReasonEnum } from "@/contexts/board/domain/enums/board-close-reason/board-close-reason.enum";
+import { BoardCloseReasonEnum } from "@/contexts/board/domain/enums/board-close-reason/board-close-reason.enum";
 import { BoardColumnEnum } from "@/contexts/board/domain/enums/board-column/board-column.enum";
 import type { BoardItemTypeEnum } from "@/contexts/board/domain/enums/board-item-type/board-item-type.enum";
 import type { BoardPullRequestStateEnum } from "@/contexts/board/domain/enums/board-pull-request-state/board-pull-request-state.enum";
@@ -71,5 +71,13 @@ export class BoardItemViewModel {
     this.closeReason = props.closeReason;
     this.draft = props.draft;
     this.pullRequests = props.pullRequests;
+  }
+
+  /** Closed without the work: the board hides it by default. */
+  get isNotPlanned(): boolean {
+    return (
+      this.closeReason === BoardCloseReasonEnum.NOT_PLANNED ||
+      this.closeReason === BoardCloseReasonEnum.DUPLICATE
+    );
   }
 }

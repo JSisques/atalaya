@@ -146,6 +146,19 @@ servers {
 With the published images, make this change in your repository: the file is inside
 the image, so it arrives with the next release.
 
+## The MCP
+
+It rejects every request until it has a token. Add one to `.env` and start the
+API again:
+
+```sh
+echo "MCP_TOKEN=$(openssl rand -hex 32)" >> .env
+docker compose up -d --wait
+```
+
+An AI then connects to `/mcp` of the API, or to `/api/mcp` of the web app. See
+[how to connect a client](../../apps/api/README.md#connect-a-client).
+
 ## Metrics
 
 They are off. To turn them on, add a token to `.env` and start the
