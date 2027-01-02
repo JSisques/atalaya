@@ -1,0 +1,28 @@
+{
+  "list": {
+    "title": "Projects",
+    "lead": "The versions come from the releases and tags of GitHub, read every hour.",
+    "loading": "Loading projects",
+    "empty": {
+      "title": "No projects yet",
+      "description": "Activate a repository to see its versions.",
+      "action": "Choose repositories"
+    },
+    "columns": {
+      "name": "Project",
+      "currentVersion": "Current version"
+    },
+    "noVersion": "No version yet",
+    "prerelease": "Prerelease",
+    "releases": {
+      "title": "Releases",
+      "label": "Releases of {{project}}",
+      "empty": "No release yet"
+    },
+    "tags": {
+      "title": "Tags",
+      "label": "Tags of {{project}}",
+      "empty": "No tag yet"
+    }
+  }
+}

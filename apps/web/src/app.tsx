@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { BoardScreen } from "@/contexts/board/screens/board/board.screen";
+import { ProjectListScreen } from "@/contexts/projects/screens/project-list/project-list.screen";
 import { RepositoryListScreen } from "@/contexts/repositories/screens/repository-list/repository-list.screen";
 import {
   DependenciesProvider,
@@ -30,6 +31,7 @@ export function App({ dependencies, queryClient }: IAppProps) {
             <Routes>
               <Route element={<RootLayout />}>
                 <Route index element={<BoardScreen />} />
+                <Route path="projects" element={<ProjectListScreen />} />
                 <Route
                   path="settings/repositories"
                   element={<RepositoryListScreen />}

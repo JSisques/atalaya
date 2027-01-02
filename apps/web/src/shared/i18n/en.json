@@ -15,6 +15,7 @@
   "navigation": {
     "board": "Board",
     "label": "Main",
+    "projects": "Projects",
     "settings": "Settings"
   },
   "notifications": {

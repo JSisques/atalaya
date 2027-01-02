@@ -4,6 +4,8 @@ import LanguageDetector from "i18next-browser-languagedetector";
 import { initReactI18next } from "react-i18next";
 import boardEn from "@/contexts/board/i18n/en.json";
 import boardEs from "@/contexts/board/i18n/es.json";
+import projectsEn from "@/contexts/projects/i18n/en.json";
+import projectsEs from "@/contexts/projects/i18n/es.json";
 import repositoriesEn from "@/contexts/repositories/i18n/en.json";
 import repositoriesEs from "@/contexts/repositories/i18n/es.json";
 import sharedEn from "@/shared/i18n/en.json";
@@ -13,11 +15,13 @@ import sharedEs from "@/shared/i18n/es.json";
 const en = {
   ...sharedEn,
   board: boardEn,
+  projects: projectsEn,
   repositories: repositoriesEn,
 };
 const es = {
   ...sharedEs,
   board: boardEs,
+  projects: projectsEs,
   repositories: repositoriesEs,
 };
 

@@ -72,6 +72,16 @@ them:
 [`/list-state` of react-kit](https://github.com/JSisques/react-kit#list-state)
 writes them, and the board does not use them.
 
+## Projects
+
+"Projects" in the header opens `/projects`: each active repository with its
+current version, which links to GitHub, and how many days ago it was. The name of
+a project opens its releases and tags, and several can be open.
+
+The versions are the ones that [the worker](../worker/README.md#import-of-the-history)
+stored: it reads each repository again one hour after it finished, so a new release
+appears without importing again.
+
 ## Repositories
 
 "Settings" in the header, for a signed in user, opens `/settings/repositories`:

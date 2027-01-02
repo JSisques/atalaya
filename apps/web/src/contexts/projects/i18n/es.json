@@ -1,0 +1,28 @@
+{
+  "list": {
+    "title": "Proyectos",
+    "lead": "Las versiones salen de las releases y las etiquetas de GitHub, que se leen cada hora.",
+    "loading": "Cargando proyectos",
+    "empty": {
+      "title": "Todavía no hay proyectos",
+      "description": "Activa un repositorio para ver sus versiones.",
+      "action": "Elegir repositorios"
+    },
+    "columns": {
+      "name": "Proyecto",
+      "currentVersion": "Versión actual"
+    },
+    "noVersion": "Todavía sin versión",
+    "prerelease": "Versión preliminar",
+    "releases": {
+      "title": "Releases",
+      "label": "Releases de {{project}}",
+      "empty": "Todavía no hay releases"
+    },
+    "tags": {
+      "title": "Etiquetas",
+      "label": "Etiquetas de {{project}}",
+      "empty": "Todavía no hay etiquetas"
+    }
+  }
+}

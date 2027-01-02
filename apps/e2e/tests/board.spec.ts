@@ -1,5 +1,5 @@
-import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
+import { activate, store } from "./repositories.js";
 import { signIn } from "./session.js";
 
 // The tables of the worker, which does not run here: the rows that it would
@@ -57,28 +57,10 @@ const ISSUES_RESET = ["issue_creation", "issue_rename", "issue_move"]
 
 /** Stores the rows, signs in, and opens the board with only that project. */
 async function openBoard(page: Page, project: string, rows: string) {
-  execFileSync(
-    "docker",
-    "compose -f ../api/docker-compose.yml exec -T postgres psql -U atalaya -d atalaya -v ON_ERROR_STOP=1".split(
-      " ",
-    ),
-    { input: rows },
-  );
+  store(rows);
   await page.goto("/");
   await signIn(page);
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
-  await page.getByRole("searchbox").fill(project);
-  const row = page.getByRole("row", { name: project });
-  // Another run can have left it active.
-  await expect(row.getByRole("button")).toBeVisible();
-  const activate = row.getByRole("button", {
-    name: `Activate ${project}`,
-    exact: true,
-  });
-  if (await activate.isVisible()) await activate.click();
-  await expect(
-    row.getByRole("button", { name: `Deactivate ${project}` }),
-  ).toBeVisible();
+  await activate(page, project);
   await page.getByRole("link", { name: "Board", exact: true }).click();
   await page
     .getByRole("combobox", { name: "Project", exact: true })

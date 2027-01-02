@@ -50,6 +50,9 @@ export function RootLayout() {
             <NavLink to="/" end className={NAV_LINK}>
               {t("navigation.board")}
             </NavLink>
+            <NavLink to="/projects" className={NAV_LINK}>
+              {t("navigation.projects")}
+            </NavLink>
             <NavLink to="/settings/repositories" className={NAV_LINK}>
               {t("navigation.settings")}
             </NavLink>

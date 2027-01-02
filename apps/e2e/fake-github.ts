@@ -12,6 +12,7 @@ const repositories = [
   "e2e-board",
   "e2e-move",
   "e2e-issues",
+  "e2e-projects",
 ].map((name, index) => ({
   id: 900_001 + index,
   name,
