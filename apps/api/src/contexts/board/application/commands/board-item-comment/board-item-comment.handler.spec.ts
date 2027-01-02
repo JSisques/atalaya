@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { BoardAuthorEnum } from "@/contexts/board/domain/enums/board-author/board-author.enum";
 import { BoardItemNotFoundException } from "@/contexts/board/domain/exceptions/board-item-not-found/board-item-not-found.exception";
 import { BoardItemCommentCommand } from "./board-item-comment.command";
 import { BoardItemCommentHandler } from "./board-item-comment.handler";
@@ -17,7 +18,7 @@ function setUp() {
   return { handler, github };
 }
 const comment = (body: string, id = "1") =>
-  new BoardItemCommentCommand({ id, body });
+  new BoardItemCommentCommand({ author: BoardAuthorEnum.APP, id, body });
 
 describe("BoardItemCommentHandler", () => {
   it("comments the issue with the text as typed", async () => {
@@ -27,7 +28,11 @@ describe("BoardItemCommentHandler", () => {
       id: "1",
     });
 
-    expect(github.comment).toHaveBeenCalledWith(issue, "  a note\n");
+    expect(github.comment).toHaveBeenCalledWith(
+      issue,
+      "  a note\n",
+      BoardAuthorEnum.APP,
+    );
   });
 
   it("fails with no call for what is not on the board", async () => {

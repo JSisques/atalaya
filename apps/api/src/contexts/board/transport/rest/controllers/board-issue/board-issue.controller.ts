@@ -24,6 +24,7 @@ import { BoardItemCreateCommand } from "@/contexts/board/application/commands/bo
 import { BoardItemEditCommand } from "@/contexts/board/application/commands/board-item-edit/board-item-edit.command";
 import { BOARD_PERMISSIONS } from "@/contexts/board/application/constants/board-permissions/board-permissions.constants";
 import { BoardIssueDetailFindByIdQuery } from "@/contexts/board/application/queries/board-issue-detail-find-by-id/board-issue-detail-find-by-id.query";
+import { BoardAuthorEnum } from "@/contexts/board/domain/enums/board-author/board-author.enum";
 import { BoardItemNotFoundException } from "@/contexts/board/domain/exceptions/board-item-not-found/board-item-not-found.exception";
 import { boardItemCommentRestRequestSchema } from "@/contexts/board/transport/rest/dtos/board-item-comment-rest-request/board-item-comment-rest.request.dto";
 import { boardItemCreateRestRequestSchema } from "@/contexts/board/transport/rest/dtos/board-item-create-rest-request/board-item-create-rest.request.dto";
@@ -51,7 +52,9 @@ export class BoardIssueController {
     body: z.infer<typeof boardItemCreateRestRequestSchema>,
   ): Promise<BoardIssueCreatedRestResponseDto> {
     return this.mapper.toCreatedResponse(
-      await this.commandBus.dispatch(new BoardItemCreateCommand(body)),
+      await this.commandBus.dispatch(
+        new BoardItemCreateCommand({ ...body, author: BoardAuthorEnum.OWNER }),
+      ),
     );
   }
 
@@ -79,7 +82,9 @@ export class BoardIssueController {
     @Body({ schema: boardItemEditRestRequestSchema })
     body: z.infer<typeof boardItemEditRestRequestSchema>,
   ): Promise<void> {
-    await this.commandBus.dispatch(new BoardItemEditCommand(body));
+    await this.commandBus.dispatch(
+      new BoardItemEditCommand({ ...body, author: BoardAuthorEnum.OWNER }),
+    );
   }
 
   @RequirePermissions(BOARD_PERMISSIONS.write)
@@ -91,6 +96,8 @@ export class BoardIssueController {
     @Body({ schema: boardItemCommentRestRequestSchema })
     body: z.infer<typeof boardItemCommentRestRequestSchema>,
   ): Promise<void> {
-    await this.commandBus.dispatch(new BoardItemCommentCommand(body));
+    await this.commandBus.dispatch(
+      new BoardItemCommentCommand({ ...body, author: BoardAuthorEnum.OWNER }),
+    );
   }
 }

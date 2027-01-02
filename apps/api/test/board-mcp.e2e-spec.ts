@@ -1,6 +1,6 @@
 // Needs the migrations of the api and of the worker applied.
-// The database is shared: it only reads the cards of the projects that it names.
-import { randomUUID } from "node:crypto";
+// The database is shared: it only changes and reads the cards of the projects that it names.
+import { randomInt, randomUUID } from "node:crypto";
 import type { IAuthorizer } from "@jsisques/ddd-kit/transport";
 import { AUTHORIZER } from "@jsisques/nestjs-kit/auth";
 import { MikroORM } from "@mikro-orm/core";
@@ -8,8 +8,17 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { accessToken } from "./access-token";
+import { fakeRepository, testGithub } from "./fake-github";
 import { signedIn, startApp } from "./start-app";
 
 const project = `mcp-app-${randomUUID()}`;
@@ -20,6 +29,7 @@ const link = (name: string, path: string) =>
 describe("Board over MCP (e2e)", () => {
   let app: INestApplication;
   let client: Client;
+  let github: Awaited<ReturnType<typeof testGithub>>;
 
   const execute = (sql: string, values: unknown[]) =>
     app.get(MikroORM).em.getConnection().execute(sql, values);
@@ -60,6 +70,7 @@ describe("Board over MCP (e2e)", () => {
 
   beforeAll(async () => {
     app = await startApp();
+    github = await testGithub();
     for (const name of [project, other]) {
       await execute(
         `insert into tracked_repository (id, external_id, active, created_at, version)
@@ -96,11 +107,18 @@ describe("Board over MCP (e2e)", () => {
     await app.close();
   });
 
-  /** Without the ones of other contexts. */
-  const boardTools = async () =>
-    (await client.listTools()).tools.filter(({ name }) =>
-      name.startsWith("board-item-"),
-    );
+  const READ = [
+    "board-item-count-by-column",
+    "board-item-find-issues",
+    "board-item-find-pull-requests",
+  ];
+  const WRITE = [
+    "board-item-close",
+    "board-item-comment",
+    "board-item-create",
+    "board-item-edit",
+    "board-item-move",
+  ];
 
   const ping = (token?: string) => {
     const sent = request(app.getHttpServer())
@@ -123,15 +141,15 @@ describe("Board over MCP (e2e)", () => {
       .expect(401);
   });
 
-  it("offers the tools, which only read", async () => {
-    const tools = await boardTools();
+  // An AI never deletes: before you add a tool here, see that it does not.
+  it("offers these tools and no other, so none deletes", async () => {
+    const { tools } = await client.listTools();
 
-    expect(tools.map(({ name }) => name).sort()).toEqual([
-      "board-item-count-by-column",
-      "board-item-find-issues",
-      "board-item-find-pull-requests",
-    ]);
-    for (const { inputSchema } of tools) {
+    expect(tools.map(({ name }) => name).sort()).toEqual(
+      [...READ, ...WRITE].sort(),
+    );
+    for (const { name, inputSchema } of tools) {
+      if (!READ.includes(name)) continue;
       expect(Object.keys(inputSchema.properties!)).toEqual([
         "text",
         "project",
@@ -214,17 +232,126 @@ describe("Board over MCP (e2e)", () => {
     });
   });
 
-  it("asks for the permission to read the board", async () => {
-    const tools = await boardTools();
+  describe("writes", () => {
+    const run = randomInt(1e9, 2e9);
+    const app1 = `write-app-${run}`;
+    const app2 = `write-docs-${run}`;
+    const url = (path: string) => `/repos/acme/${app1}/issues${path}`;
+
+    beforeAll(async () => {
+      github.issueNumber = randomInt(1e4, 1e8);
+      github.repositories = [
+        fakeRepository(run, app1, null),
+        fakeRepository(run + 1, app2, null),
+      ];
+      for (const externalId of [run, run + 1]) {
+        await execute(
+          `insert into tracked_repository (id, external_id, active, created_at, version)
+           values (?, ?, true, now(), 1)`,
+          [randomUUID(), String(externalId)],
+        );
+      }
+    });
+
+    beforeEach(() => {
+      github.patches.length = 0;
+      github.posts.length = 0;
+    });
+
+    const draft = { type: "bug", title: "It fails", description: "a *note*" };
+    const find = async (id: string) => {
+      const { answer } = await call("board-item-find-issues", {
+        project: app1,
+      });
+      return (answer as { id: string }[]).find((found) => found.id === id);
+    };
+
+    it("creates, edits, comments, moves and closes an issue as the App", async () => {
+      const created = await call("board-item-create", {
+        ...draft,
+        // Not as it is in GitHub.
+        repositoryName: `Write App ${run}`,
+      });
+      const number = github.issueNumber;
+      const id = `${run}/issue/${number}`;
+      expect(created).toEqual({
+        isError: undefined,
+        answer: { id, project: app1, number },
+      });
+      await expect(
+        call("board-item-edit", { id, title: "It breaks" }),
+      ).resolves.toMatchObject({ answer: { id } });
+      await call("board-item-comment", { id, body: "a comment" });
+      await call("board-item-move", { id, column: "in-progress" });
+      await expect(find(id)).resolves.toMatchObject({
+        title: "It breaks",
+        column: "in-progress",
+      });
+      await call("board-item-close", { id });
+      await expect(find(id)).resolves.toMatchObject({
+        column: "done",
+        closeReason: "completed",
+      });
+
+      expect(github.posts).toMatchObject([
+        {
+          path: url(""),
+          body: { title: "It fails", body: "a *note*", labels: ["bug"] },
+        },
+        { path: url(`/${number}/comments`), body: { body: "a comment" } },
+      ]);
+      expect(github.patches).toMatchObject([
+        { path: url(`/${number}`), body: { title: "It breaks" } },
+        { path: url(`/${number}`), body: { status: "In progress" } },
+        { path: url(`/${number}`), body: { status: "Done" } },
+      ]);
+      // GitHub shows as the author the one of the token.
+      for (const { token } of [...github.posts, ...github.patches]) {
+        expect(github.installationTokens).toContain(token);
+      }
+    });
+
+    it.each([
+      ["no repository", {}, { code: "INVALID_REQUEST", status: 400 }],
+      [
+        "an ambiguous one",
+        { repositoryName: `write ${run}` },
+        {
+          code: "BOARD_REPOSITORY_AMBIGUOUS",
+          status: 409,
+          message: `write ${run} can be any of these repositories: ${app1}, ${app2}`,
+        },
+      ],
+      [
+        "an unknown one",
+        { repositoryName: "unknown" },
+        { code: "BOARD_REPOSITORY_NOT_FOUND", status: 404 },
+      ],
+    ])("creates nothing with %s", async (_, repository, answer) => {
+      await expect(
+        call("board-item-create", { ...draft, ...repository }),
+      ).resolves.toMatchObject({ isError: true, answer });
+      expect(github.posts).toEqual([]);
+    });
+  });
+
+  it("asks for the permission to read or to write the board", async () => {
     // The owner has them all, so the authorizer is made to refuse.
-    const can = vi
-      .spyOn(app.get<IAuthorizer>(AUTHORIZER), "can")
-      .mockImplementation(
-        async (_user, _tenant, name) => name !== "board.read",
-      );
+    const can = vi.spyOn(app.get<IAuthorizer>(AUTHORIZER), "can");
     try {
-      for (const { name } of tools) {
-        await expect(call(name, {})).resolves.toMatchObject({ isError: true });
+      for (const [permission, tools] of [
+        ["board.read", READ],
+        ["board.write", WRITE],
+      ] as const) {
+        can.mockImplementation(
+          async (_user, _tenant, name) => name !== permission,
+        );
+        for (const name of tools) {
+          await expect(call(name, {})).resolves.toMatchObject({
+            isError: true,
+            answer: { code: "FORBIDDEN" },
+          });
+        }
       }
     } finally {
       can.mockRestore();

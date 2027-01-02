@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { BoardAuthorEnum } from "@/contexts/board/domain/enums/board-author/board-author.enum";
 import { BoardColumnEnum } from "@/contexts/board/domain/enums/board-column/board-column.enum";
 import { BoardItemNotFoundException } from "@/contexts/board/domain/exceptions/board-item-not-found/board-item-not-found.exception";
 import { GithubMoveRejectedException } from "@/contexts/board/domain/exceptions/github-move-rejected/github-move-rejected.exception";
@@ -45,7 +46,7 @@ function setUp(found: IBoardIssue = issue()) {
   return { handler, github, moves };
 }
 const move = (column: BoardColumnEnum, id = issue().id) =>
-  new BoardItemMoveCommand({ id, column });
+  new BoardItemMoveCommand({ author: BoardAuthorEnum.APP, id, column });
 
 describe("BoardItemMoveHandler", () => {
   it("writes to GitHub, and keeps the move with what the worker said", async () => {
@@ -61,6 +62,7 @@ describe("BoardItemMoveHandler", () => {
     expect(github.move).toHaveBeenCalledWith(
       expect.objectContaining({ number: 1 }),
       BoardColumnEnum.IN_PROGRESS,
+      BoardAuthorEnum.APP,
     );
     expect(moves.save).toHaveBeenCalledWith({
       ...moved,

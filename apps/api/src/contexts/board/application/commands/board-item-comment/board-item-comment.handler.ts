@@ -27,6 +27,7 @@ export class BoardItemCommentHandler implements ICommandHandler<BoardItemComment
   ) {}
 
   async execute({
+    author,
     itemId,
     body,
   }: BoardItemCommentCommand): Promise<IBoardItemCommentResult> {
@@ -36,7 +37,7 @@ export class BoardItemCommentHandler implements ICommandHandler<BoardItemComment
     if (!issue || !BoardItemViewModel.isOnBoard(issue, doneSince)) {
       throw new BoardItemNotFoundException({ id });
     }
-    await this.github.comment(issue, body.value);
+    await this.github.comment(issue, body.value, author.value);
     return { id };
   }
 }

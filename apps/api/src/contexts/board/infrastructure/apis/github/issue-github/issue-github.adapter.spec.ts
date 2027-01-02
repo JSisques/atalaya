@@ -1,7 +1,9 @@
 import { inspect } from "node:util";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { BoardAuthorEnum } from "@/contexts/board/domain/enums/board-author/board-author.enum";
 import { ProviderUnavailableException } from "@/core/session/provider-unavailable.exception";
 import { GithubSignInRequiredException } from "@/core/session/github-sign-in-required.exception";
+import type { GithubApp } from "@/core/github/github-app";
 import type { GithubTokenStore } from "@/core/session/github-token-store";
 import { BoardCloseReasonEnum } from "@/contexts/board/domain/enums/board-close-reason/board-close-reason.enum";
 import { BoardColumnEnum } from "@/contexts/board/domain/enums/board-column/board-column.enum";
@@ -14,6 +16,7 @@ import { GithubIssueUnconfirmedException } from "@/contexts/board/domain/excepti
 import { IssueGithubAdapter } from "./issue-github.adapter";
 
 const TOKEN = "ghu_userToken";
+const APP_TOKEN = "ghs_installationToken";
 const issue = {
   repositoryUrl: "https://github.example/acme/sample-app/pull/9",
   number: 7,
@@ -21,12 +24,14 @@ const issue = {
 
 function setUp(
   accessToken: () => Promise<string> = () => Promise.resolve(TOKEN),
+  installationToken: () => Promise<string> = () => Promise.resolve(APP_TOKEN),
 ) {
   return new IssueGithubAdapter(
     { accessToken } as unknown as GithubTokenStore,
+    { installationToken } as unknown as GithubApp,
     {
       apiUrl: "https://api.github.example",
-    } as ConstructorParameters<typeof IssueGithubAdapter>[1],
+    } as ConstructorParameters<typeof IssueGithubAdapter>[2],
   );
 }
 
@@ -43,7 +48,7 @@ const answer = (status: number, body: unknown) => {
 };
 
 const failure = (adapter = setUp()) =>
-  adapter.move(issue, BoardColumnEnum.DONE).then(
+  adapter.move(issue, BoardColumnEnum.DONE, BoardAuthorEnum.OWNER).then(
     () => expect.fail("it did not fail"),
     (error: unknown) => error as Error,
   );
@@ -67,7 +72,9 @@ describe("IssueGithubAdapter", () => {
       state_reason: "reopened",
     });
 
-    await expect(setUp().move(issue, column)).resolves.toEqual({
+    await expect(
+      setUp().move(issue, column, BoardAuthorEnum.OWNER),
+    ).resolves.toEqual({
       statusId: String(id),
       statusName: name,
       closedAt: null,
@@ -102,7 +109,7 @@ describe("IssueGithubAdapter", () => {
     });
 
     await expect(
-      setUp().move(issue, BoardColumnEnum.DONE),
+      setUp().move(issue, BoardColumnEnum.DONE, BoardAuthorEnum.OWNER),
     ).resolves.toMatchObject({
       closedAt: new Date("2026-01-02T03:04:05Z"),
       closeReason,
@@ -218,10 +225,12 @@ const detailBody = {
 };
 
 const OPERATIONS = {
-  create: (adapter: IssueGithubAdapter) =>
-    adapter.create("https://github.example/acme/sample-app", draft),
-  comment: (adapter: IssueGithubAdapter) => adapter.comment(issue, SECRET),
-  edit: (adapter: IssueGithubAdapter) => adapter.edit(issue, { title: SECRET }),
+  create: (adapter: IssueGithubAdapter, author = BoardAuthorEnum.OWNER) =>
+    adapter.create("https://github.example/acme/sample-app", draft, author),
+  comment: (adapter: IssueGithubAdapter, author = BoardAuthorEnum.OWNER) =>
+    adapter.comment(issue, SECRET, author),
+  edit: (adapter: IssueGithubAdapter, author = BoardAuthorEnum.OWNER) =>
+    adapter.edit(issue, { title: SECRET }, author),
   detail: (adapter: IssueGithubAdapter) => adapter.findDetail(issue),
 };
 const API = "https://api.github.example";
@@ -253,10 +262,11 @@ describe("IssueGithubAdapter on issues", () => {
     const fetch = answer(201, createdBody);
 
     await expect(
-      setUp().create("https://github.example/acme/sample-app", {
-        ...draft,
-        type,
-      }),
+      setUp().create(
+        "https://github.example/acme/sample-app",
+        { ...draft, type },
+        BoardAuthorEnum.OWNER,
+      ),
     ).resolves.toEqual({
       number: 7,
       title: "sample",
@@ -305,7 +315,9 @@ describe("IssueGithubAdapter on issues", () => {
   ])("edits with only %o", async (changes, body) => {
     const fetch = answer(200, { title: "a" });
 
-    await expect(setUp().edit(issue, changes)).resolves.toEqual({
+    await expect(
+      setUp().edit(issue, changes, BoardAuthorEnum.OWNER),
+    ).resolves.toEqual({
       title: "a",
     });
 
@@ -413,6 +425,73 @@ describe("IssueGithubAdapter on issues", () => {
 
     for (const operation of Object.values(OPERATIONS)) {
       await expect(errorOf(operation(adapter))).resolves.toBeInstanceOf(failed);
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("IssueGithubAdapter as the App", () => {
+  const WRITES = {
+    move: (adapter: IssueGithubAdapter) =>
+      adapter.move(issue, BoardColumnEnum.DONE, BoardAuthorEnum.APP),
+    create: (adapter: IssueGithubAdapter) =>
+      OPERATIONS.create(adapter, BoardAuthorEnum.APP),
+    comment: (adapter: IssueGithubAdapter) =>
+      OPERATIONS.comment(adapter, BoardAuthorEnum.APP),
+    edit: (adapter: IssueGithubAdapter) =>
+      OPERATIONS.edit(adapter, BoardAuthorEnum.APP),
+  };
+  const noOwner = () => Promise.reject(new GithubSignInRequiredException());
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ["move", { status: { id: 5, name: "Done" } }],
+    ["create", createdBody],
+    ["comment", { id: 1 }],
+    ["edit", { title: "a" }],
+  ] as const)(
+    "writes a %s with its token, and no session of the owner",
+    async (name, body) => {
+      const fetch = answer(200, body);
+
+      await WRITES[name](setUp(noOwner));
+
+      expect(call(fetch).authorization).toBe(`Bearer ${APP_TOKEN}`);
+    },
+  );
+
+  it("fails after a 401, with no sign in to ask for", async () => {
+    for (const [name, write] of Object.entries(WRITES)) {
+      answer(401, {});
+
+      const error = await errorOf(write(setUp()));
+
+      expect(error, name).toBeInstanceOf(
+        name === "move"
+          ? GithubMoveFailedException
+          : GithubIssueFailedException,
+      );
+      expect(inspect(error, { depth: 10 })).not.toContain(APP_TOKEN);
+    }
+  });
+
+  it("fails, and sends nothing, without a token", async () => {
+    const fetch = answer(200, {});
+    const cause = new Error("the App has no installation");
+    const adapter = setUp(undefined, () => Promise.reject(cause));
+
+    for (const [name, write] of Object.entries(WRITES)) {
+      const error = await errorOf(write(adapter));
+
+      expect(error, name).toBeInstanceOf(
+        name === "move"
+          ? GithubMoveFailedException
+          : GithubIssueFailedException,
+      );
+      expect(error.cause).toBe(cause);
     }
     expect(fetch).not.toHaveBeenCalled();
   });

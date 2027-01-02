@@ -1,6 +1,7 @@
 import { HttpErrorsModule } from "@jsisques/nestjs-kit/http";
 import { MikroOrmModule } from "@mikro-orm/nestjs";
 import { Module } from "@nestjs/common";
+import { GithubAppModule } from "@/core/github/github-app.module";
 import {
   TRACKED_REPOSITORY_BUILDER_FACTORY_TOKEN,
   TrackedRepositoryBuilderFactory,
@@ -60,11 +61,10 @@ const INFRASTRUCTURE_MODULES = [
 ];
 
 const CORE_MODULES = [
+  GithubAppModule,
   // The status of each exception, for all the transports.
   HttpErrorsModule.forFeature({
     REPOSITORY_NOT_FOUND: 404,
-    GITHUB_APP_NOT_CONNECTED: 503,
-    GITHUB_UNAVAILABLE: 503,
   }),
 ];
 

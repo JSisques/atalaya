@@ -34,6 +34,7 @@ export class BoardItemEditHandler implements ICommandHandler<BoardItemEditComman
   ) {}
 
   async execute({
+    author,
     itemId,
     title,
     description,
@@ -45,10 +46,14 @@ export class BoardItemEditHandler implements ICommandHandler<BoardItemEditComman
     if (!issue || !BoardItemViewModel.isOnBoard(issue, doneSince)) {
       throw new BoardItemNotFoundException({ id });
     }
-    const edited = await this.github.edit(issue, {
-      ...(title && { title: title.value }),
-      ...(description && { description: description.value }),
-    });
+    const edited = await this.github.edit(
+      issue,
+      {
+        ...(title && { title: title.value }),
+        ...(description && { description: description.value }),
+      },
+      author.value,
+    );
     // The description is read from GitHub, so only a title is kept.
     if (title) {
       try {

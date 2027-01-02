@@ -12,6 +12,7 @@ import { ApiProblems } from "@/core/openapi/api-problems.decorator";
 import { BoardItemMoveCommand } from "@/contexts/board/application/commands/board-item-move/board-item-move.command";
 import { BOARD_PERMISSIONS } from "@/contexts/board/application/constants/board-permissions/board-permissions.constants";
 import { BoardItemFindAllQuery } from "@/contexts/board/application/queries/board-item-find-all/board-item-find-all.query";
+import { BoardAuthorEnum } from "@/contexts/board/domain/enums/board-author/board-author.enum";
 import { boardItemMoveRestRequestSchema } from "@/contexts/board/transport/rest/dtos/board-item-move-rest-request/board-item-move-rest.request.dto";
 import { BoardListRestResponseDto } from "@/contexts/board/transport/rest/dtos/board-list-rest-response/board-list-rest.response.dto";
 import { BoardItemRestMapper } from "@/contexts/board/transport/rest/mappers/board-item-rest/board-item-rest.mapper";
@@ -44,6 +45,8 @@ export class BoardItemController {
     @Body({ schema: boardItemMoveRestRequestSchema })
     body: z.infer<typeof boardItemMoveRestRequestSchema>,
   ): Promise<void> {
-    await this.commandBus.dispatch(new BoardItemMoveCommand(body));
+    await this.commandBus.dispatch(
+      new BoardItemMoveCommand({ ...body, author: BoardAuthorEnum.OWNER }),
+    );
   }
 }
