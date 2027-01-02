@@ -256,8 +256,9 @@ BACKUP_KEEP=28
   [copy them outside](#copy-them-outside-the-server). They also take its space,
   and PostgreSQL stops working if none is left.
 - **They only have the database.** What waits in Redis, such as the jobs, is not in them.
-- They are not encrypted. They have all the data of the users, and only the user
-  of the service can read them.
+- **The ones of the server are not encrypted**, like the database next to them. They
+  have all the data of the users, and only the user of the service can read them.
+  The copies outside are encrypted.
 
 To see them, or to make one now, which also counts for `BACKUP_KEEP`:
 
@@ -288,6 +289,19 @@ BACKUP_S3_REGION=eu-west-1
 BACKUP_S3_BUCKET=my-bucket/atalaya
 BACKUP_S3_ACCESS_KEY_ID=your-key
 BACKUP_S3_SECRET_ACCESS_KEY=your-secret
+BACKUP_ENCRYPTION_PASSWORD=your-password  # from openssl rand -hex 32
+```
+
+**Keep `BACKUP_ENCRYPTION_PASSWORD` outside the server too**, such as in your
+password manager. It encrypts each copy before it leaves the server, and nobody can
+read the copies without it. If you change it, the ones that are already there still
+need the old one. Without it nothing is copied, and the service is `unhealthy`.
+
+To see the copies, or to get one of them, decrypted:
+
+```sh
+docker compose exec backup backup outside
+(umask 077 && docker compose exec -T backup backup outside atalaya-20270131-030000.dump > copy.dump)
 ```
 
 The bucket can have a folder after it. Leave the region out if your storage has
@@ -298,7 +312,8 @@ can still overwrite them: turn on the versions of the bucket to be able to undo 
 Set in the bucket a lifecycle rule that deletes the old ones, later than the server
 does, or they are copied again.
 
-Without S3, copy them to a folder, and from there to another machine:
+Without S3, copy them to a folder, and from there to another machine. These are not
+encrypted:
 
 ```sh
 (umask 077 && mkdir -p copies && docker compose cp backup:/backups/. ./copies)
@@ -318,10 +333,12 @@ It **replaces the whole database**, and what was written after the backup is los
    docker compose stop worker  # and each other worker
    ```
 
-3. Restore it, with its name in `/backups` or from a file of the server:
+3. Restore it, with its name in `/backups`, from a copy outside or from a file of
+   the server:
 
    ```sh
    docker compose exec backup restore atalaya-20270131-030000.dump --replace
+   docker compose exec backup sh -c 'backup outside atalaya-20270131-030000.dump | restore - --replace'
    docker compose exec -T backup restore - --replace < copy.dump
    ```
 
@@ -335,10 +352,50 @@ It **replaces the whole database**, and what was written after the backup is los
    docker compose up -d --wait
    ```
 
-On a new server, [deploy](#deploy) first, without the settings of the bucket, and
-then restore a copy from outside with the same steps. The deployment made a backup of
-the empty database: run `docker compose exec backup backup now` before you add the
-settings of the bucket, so that the newest one has the data.
+The backup has the event log and the [projections](../../apps/worker/README.md#projections),
+so the dashboard works at once. To build the projections again from the restored log,
+which the worker does within a minute:
+
+```sh
+docker compose exec backup psql -c 'delete from timeline_projection'
+```
+
+On a new server, [deploy](#deploy) first, with the settings of the bucket and the same
+`BACKUP_ENCRYPTION_PASSWORD`, and then restore a copy from outside with the same steps.
+The deployment also copied a backup of the new database, with no data: choose the copy
+by its size and its date, which `backup outside` shows. Then run
+`docker compose exec backup backup now`, so that the newest one has the data.
+
+### Back up another PostgreSQL
+
+`compose.backup.yml` has only the `backup` service, for a PostgreSQL that this page does
+not deploy, such as the one of a [cluster](../kubernetes/README.md). Run it next to that
+PostgreSQL, so that it does not depend on the cluster.
+
+1. Download the file into a new folder, as in [Deploy](#deploy), and create its `.env`:
+
+   ```sh
+   COMPOSE_FILE=compose.backup.yml
+   IMAGE_PREFIX=ghcr.io/<owner>/<repository>
+   IMAGE_VERSION=1.2.0
+   PGHOST=10.0.0.5  # from a container, localhost is not the server
+   PGUSER=atalaya
+   PGPASSWORD=your-password
+   PGDATABASE=atalaya
+   ```
+
+   `PGPORT` is 5432 if it is not there. The `BACKUP_*` settings are the ones of this
+   page.
+
+2. Run `docker compose up -d --wait`.
+
+PostgreSQL has to be version 18: a backup of an earlier one cannot be restored into it.
+To restore, the user has to own the
+database, have `CREATEDB` and be able to connect to the database `postgres`. The
+commands are the same, but stop and start the apps
+[where they run](../kubernetes/README.md#restore-a-backup).
+
+### A new major version of PostgreSQL
 
 A new major version of PostgreSQL cannot read the existing volume: copy a backup
 out of the server's volumes and restore it into a new one. Renovate does not merge

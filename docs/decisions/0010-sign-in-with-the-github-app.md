@@ -1,4 +1,4 @@
-# ADR-0009: The owner signs in with the GitHub App
+# ADR-0010: The owner signs in with the GitHub App
 
 - **Status:** Accepted
 - **Date:** 2027-01-02

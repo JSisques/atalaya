@@ -14,7 +14,7 @@ of [the API](../apps/api/docker-compose.yml) and of [the worker](../apps/worker/
 ## What every target must provide
 
 - A PostgreSQL database, passed to each app that uses it as `DATABASE_URL`, and
-  its backups. A managed database has its own.
+  its [backups](compose/README.md#backups). A managed database has its own.
 - A Redis that deletes nothing when it has no memory left
   (`maxmemory-policy noeviction`),
   passed to each app that uses it as `REDIS_URL`.

@@ -94,7 +94,7 @@ pnpm --filter @repo/e2e test:e2e
 ```
 
 When you change the backups of `infra/compose`, run their test, which only needs
-Docker and takes about five minutes:
+Docker and takes about ten minutes:
 
 ```sh
 .github/scripts/check-backups.sh

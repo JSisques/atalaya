@@ -86,6 +86,20 @@ describe("TimelineAggregate", () => {
     expect(again.version).toBe(1);
   });
 
+  it("gives its facts, recorded or rehydrated, with their keys", () => {
+    const first = timeline();
+    first.observe(labeled("bug"));
+    const again = timeline();
+    again.rehydrate(first.peekDomainEvents());
+
+    again.observe(labeled("docs"));
+
+    expect(again.facts).toEqual([
+      { ...labeled("bug"), key: "labeled:2026-01-02T03:04:05.000Z:bug" },
+      { ...labeled("docs"), key: "labeled:2026-01-02T03:04:05.000Z:docs" },
+    ]);
+  });
+
   it("takes two labels of the same second as two facts", () => {
     const aggregate = timeline();
 
