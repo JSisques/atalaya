@@ -1,8 +1,10 @@
 // Checks `openapi.json` against the real answers. Needs the migrations applied.
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 import SwaggerParser from "@apidevtools/swagger-parser";
 import type { IAuthorizer } from "@jsisques/ddd-kit/transport";
 import { AUTHORIZER } from "@jsisques/nestjs-kit/auth";
+import { MikroORM } from "@mikro-orm/core";
 import type { INestApplication } from "@nestjs/common";
 import type { OpenAPIObject } from "@nestjs/swagger";
 import { Ajv } from "ajv";
@@ -173,5 +175,37 @@ describe("OpenAPI document (e2e)", () => {
     expectDocumented(await http().get(list), "get", list, 503);
     expectDocumented(await http().put(url(id)), "put", activation, 503);
     github.down = false;
+  });
+
+  it("describes the board and its errors", async () => {
+    const id = `openapi-board-${Math.floor(Math.random() * 1e12) + 1}`;
+    const url = (kind: string) => `https://github.example/acme/${id}/${kind}/1`;
+    const connection = app.get(MikroORM).em.getConnection();
+    // One issue with its pull request, so that the answer has every shape.
+    await connection.execute(
+      `insert into tracked_repository (id, external_id, active, created_at, version)
+       values (?, ?, true, now(), 1)`,
+      [randomUUID(), id],
+    );
+    await connection.execute(
+      `insert into pull_request (id, repository_id, number, title, url, opened_at, draft,
+         base_branch, head_branch, labels, assignees, referenced_by)
+       values (?, ?, 1, 'sample', ?, now(), false, 'main', 'feat', '{}', '{}', '{}')`,
+      [`${id}-pull`, id, url("pull")],
+    );
+    await connection.execute(
+      `insert into issue (id, repository_id, number, title, url, opened_at, closed_at,
+         close_reason, labels, assignees, blocked_by, pull_requests, referenced_by)
+       values (?, ?, 1, 'sample', ?, now(), now(), 'duplicate', '{}', '{}', '{}', ?::text[], '{}')`,
+      [`${id}-issue`, id, url("issues"), `{${id}-pull}`],
+    );
+    const board = "/v1/board";
+
+    expectDocumented(await http().get(board), "get", board, 200);
+    const can = vi
+      .spyOn(app.get<IAuthorizer>(AUTHORIZER), "can")
+      .mockResolvedValue(false);
+    expectDocumented(await http().get(board), "get", board, 403);
+    can.mockRestore();
   });
 });

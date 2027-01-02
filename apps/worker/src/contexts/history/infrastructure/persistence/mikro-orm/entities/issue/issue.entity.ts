@@ -1,6 +1,9 @@
 import { defineEntity, p } from "@mikro-orm/core";
 
-/** The projection of an issue: one row for each timeline, with its id. */
+/**
+ * The projection of an issue: one row for each timeline, with its id. The api
+ * reads this table too, in its `board` context.
+ */
 export const IssueEntity = defineEntity({
   name: "IssueEntity",
   properties: {

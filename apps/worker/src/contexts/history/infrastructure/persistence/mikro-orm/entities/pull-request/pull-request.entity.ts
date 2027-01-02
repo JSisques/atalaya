@@ -1,5 +1,6 @@
 import { defineEntity, p } from "@mikro-orm/core";
 
+/** The api reads this table too, in its `board` context. */
 export const PullRequestEntity = defineEntity({
   name: "PullRequestEntity",
   properties: {

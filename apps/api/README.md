@@ -77,6 +77,8 @@ pnpm --filter @repo/api test:e2e     # the real app against its services
 
 `test:e2e` builds the app first and needs the migrations applied. It uses the compose services when
 the variables of the services are unset, and leaves the rows it creates there.
+The [board](#board) also needs the migrations of the
+[worker](../worker/README.md#migrations) applied.
 
 It needs no GitHub: `test/fake-github.ts` starts one, which also signs people in,
 with a key made for the run.
@@ -318,6 +320,21 @@ The `id` is the one of the repository in GitHub. The first two answer 503 when
 the App has no installation, it is suspended or GitHub rejects its credentials
 (`GITHUB_APP_NOT_CONNECTED`), and when GitHub fails or a request to it takes over
 5 seconds (`GITHUB_UNAVAILABLE`).
+
+### Board
+
+The issues and pull requests of every active repository, read from the tables of
+the [worker](../worker/README.md), which therefore needs its migrations applied.
+It does not call GitHub.
+
+| Endpoint        | Permission   | Answer                                               |
+| --------------- | ------------ | ---------------------------------------------------- |
+| `GET /v1/board` | `board.read` | `{ items }`: every card, newest first. Not paginated |
+
+Each item is an issue or an open pull request that closes none, with its
+`column`: `backlog`, `in-progress`, `in-review` or `done`. A closed issue is in
+`done` for 14 days, whatever its close reason. Each issue has the pull requests
+that close it. The release pull request of release-please is left out.
 
 ### MCP
 

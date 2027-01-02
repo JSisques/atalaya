@@ -36,6 +36,36 @@ export interface RepositoryListRestResponseDto {
   items: RepositoryRestResponseDto[];
 }
 
+export interface BoardPullRequestRestResponseDto {
+  /** The name of its repository */
+  project: string;
+  number: number;
+  title: string;
+  /** @format uri */
+  url: string;
+  state: "open" | "draft" | "merged" | "closed";
+}
+
+export interface BoardItemRestResponseDto {
+  id: string;
+  type: "issue" | "pull-request";
+  /** The name of its repository */
+  project: string;
+  number: number;
+  title: string;
+  /** @format uri */
+  url: string;
+  column: "backlog" | "in-progress" | "in-review" | "done";
+  status: string | null;
+  closeReason: "completed" | "not-planned" | "duplicate" | null;
+  draft: boolean;
+  pullRequests: BoardPullRequestRestResponseDto[];
+}
+
+export interface BoardListRestResponseDto {
+  items: BoardItemRestResponseDto[];
+}
+
 export interface RequestIssue {
   detail: string;
   /** Where it is in the body */
