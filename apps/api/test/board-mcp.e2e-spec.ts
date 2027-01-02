@@ -112,6 +112,7 @@ describe("Board over MCP (e2e)", () => {
     "board-item-find-issues",
     "board-item-find-pull-requests",
   ];
+  const PROJECTS = ["project-find-all"];
   const WRITE = [
     "board-item-close",
     "board-item-comment",
@@ -146,8 +147,10 @@ describe("Board over MCP (e2e)", () => {
     const { tools } = await client.listTools();
 
     expect(tools.map(({ name }) => name).sort()).toEqual(
-      [...READ, ...WRITE].sort(),
+      [...READ, ...PROJECTS, ...WRITE].sort(),
     );
+    const projects = tools.find(({ name }) => name === "project-find-all")!;
+    expect(projects.inputSchema.properties).toEqual({});
     for (const { name, inputSchema } of tools) {
       if (!READ.includes(name)) continue;
       expect(Object.keys(inputSchema.properties!)).toEqual([
@@ -227,6 +230,42 @@ describe("Board over MCP (e2e)", () => {
     await expect(
       call("board-item-find-issues", { status: "Todo" }),
     ).resolves.toMatchObject({
+      isError: true,
+      answer: { code: "INVALID_REQUEST" },
+    });
+  });
+
+  it("finds the projects, with the same data as REST", async () => {
+    const id = randomInt(1e9, 2e9);
+    github.repositories = [fakeRepository(id, project, null)];
+    await execute(
+      `insert into tracked_repository (id, external_id, active, created_at, version)
+       values (?, ?, true, now(), 1)`,
+      [randomUUID(), String(id)],
+    );
+    await execute(
+      `insert into release (id, repository_id, tag, name, prerelease, url, published_at)
+       values (?, ?, 'v1', 'One', false, ?, now())`,
+      [randomUUID(), String(id), link(project, "releases/tag/v1")],
+    );
+    await execute(
+      `insert into tag (id, repository_id, name, sha, tagged_at)
+       values (?, ?, 'v1', 'aaa', now())`,
+      [randomUUID(), String(id)],
+    );
+
+    const { answer } = await call("project-find-all");
+    const { body } = await (
+      await signedIn(app)
+    )
+      .get("/v1/projects")
+      .expect(200);
+
+    expect(answer).toEqual(body.items);
+    expect(answer).toMatchObject([
+      { id: String(id), currentVersion: { tag: "v1" } },
+    ]);
+    await expect(call("project-find-all", { project })).resolves.toMatchObject({
       isError: true,
       answer: { code: "INVALID_REQUEST" },
     });
@@ -335,13 +374,14 @@ describe("Board over MCP (e2e)", () => {
     });
   });
 
-  it("asks for the permission to read or to write the board", async () => {
+  it("asks for the permission of each tool", async () => {
     // The owner has them all, so the authorizer is made to refuse.
     const can = vi.spyOn(app.get<IAuthorizer>(AUTHORIZER), "can");
     try {
       for (const [permission, tools] of [
         ["board.read", READ],
         ["board.write", WRITE],
+        ["projects.read", PROJECTS],
       ] as const) {
         can.mockImplementation(
           async (_user, _tenant, name) => name !== permission,

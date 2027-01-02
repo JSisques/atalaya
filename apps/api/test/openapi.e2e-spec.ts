@@ -338,6 +338,45 @@ describe("OpenAPI document (e2e)", () => {
       .expect(204);
   });
 
+  it("describes the projects and their errors", async () => {
+    const github = await testGithub();
+    const external = Math.floor(Math.random() * 1e12) + 1;
+    github.repositories = [
+      fakeRepository(external, "sample-app", null),
+      fakeRepository(external + 1, "sample-empty", null),
+    ];
+    const connection = app.get(MikroORM).em.getConnection();
+    for (const id of [external, external + 1]) {
+      await connection.execute(
+        `insert into tracked_repository (id, external_id, active, created_at, version)
+         values (?, ?, true, now(), 1)`,
+        [randomUUID(), String(id)],
+      );
+    }
+    // One release and one tag, so that the answer has every shape.
+    await connection.execute(
+      `insert into release (id, repository_id, tag, name, prerelease, url, published_at)
+       values (?, ?, 'v1', null, false, 'https://github.example/v1', now())`,
+      [randomUUID(), String(external)],
+    );
+    await connection.execute(
+      `insert into tag (id, repository_id, name, sha, tagged_at)
+       values (?, ?, 'v1', 'aaa', now())`,
+      [randomUUID(), String(external)],
+    );
+    const projects = "/v1/projects";
+
+    expectDocumented(await http().get(projects), "get", projects, 200);
+    const can = vi
+      .spyOn(app.get<IAuthorizer>(AUTHORIZER), "can")
+      .mockResolvedValue(false);
+    expectDocumented(await http().get(projects), "get", projects, 403);
+    can.mockRestore();
+    github.down = true;
+    expectDocumented(await http().get(projects), "get", projects, 503);
+    github.down = false;
+  });
+
   it("describes the board and its errors", async () => {
     const id = `openapi-board-${Math.floor(Math.random() * 1e12) + 1}`;
     const url = (kind: string) => `https://github.example/acme/${id}/${kind}/1`;

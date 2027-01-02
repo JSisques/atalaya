@@ -401,9 +401,36 @@ while the worker has the former one, both for 2 hours at most. See
 
 A JSON body can have 512 kB, and a longer one is answered 413.
 
+### Projects
+
+Each active repository with its current version, releases and tags, read from the
+tables of the [worker](../worker/README.md), which therefore needs its migrations
+applied. The worker reads GitHub every hour, so a new release appears without
+importing again. The list of repositories is read from GitHub at each request.
+
+| Endpoint           | Permission      | Answer                                                                                  |
+| ------------------ | --------------- | --------------------------------------------------------------------------------------- |
+| `GET /v1/projects` | `projects.read` | `{ items }`: every active repository, by name, also one with no versions. Not paginated |
+
+Each item is `{ id, name, url, currentVersion, releases, tags }`, with the releases
+`{ tag, name, prerelease, url, publishedAt }` and the tags `{ name, url, taggedAt }`,
+newest first; on equal dates, the higher version first.
+
+`currentVersion` is `{ tag, url, date }`, of:
+
+1. The newest full release.
+2. With none, the newest prerelease.
+3. With no release, the newest tag.
+4. With none of these, it is `null`.
+
+An edited release, such as a prerelease turned into a full one, is not updated,
+and neither is [a deleted one](../worker/README.md#what-github-does-not-let-us-recover).
+
+It answers 503 as [Repositories](#repositories) does.
+
 ### MCP
 
-It lets an AI read the board and work with its issues. It has a token of its own, `MCP_TOKEN`, and answers
+It lets an AI read the board and the projects, and work with the issues. It has a token of its own, `MCP_TOKEN`, and answers
 401 to a request without it, also to one with an [access token](#authentication).
 That token opens nothing else. While the variable is unset, it rejects everyone.
 
@@ -412,8 +439,12 @@ That token opens nothing else. While the variable is unset, it rejects everyone.
 | `board-item-count-by-column`    | How many cards each project has in each column of the [board](#board)                           |
 | `board-item-find-issues`        | The issues, with their column, their status in GitHub and the pull requests that close them     |
 | `board-item-find-pull-requests` | The pull requests, with their state and the issues that they close. The release one is left out |
+| `project-find-all`              | The [projects](#projects), with the same data as REST. It takes no argument                     |
 
-These need the permission `board.read` and do not call GitHub. They see what the
+`project-find-all` needs the permission `projects.read`, and reads the list of
+repositories from GitHub. It fails with the codes of [Repositories](#repositories).
+
+The other three need the permission `board.read` and do not call GitHub. They see what the
 board has: a closed issue, for 14 days, and a pull request, while it is open or
 closes one of those issues. They have the filters of the board of the web app, all
 of them optional:
