@@ -25,10 +25,8 @@ const ROWS = `
   on conflict (id) do update set closed_at = excluded.closed_at;
 `;
 
-// `e2e-move`, with no move of another run.
 const MOVE_URL = "https://github.example/acme/e2e-move";
 const MOVE_ROWS = `
-  delete from issue_move where issue_id = 'e2e-move-accepted';
   insert into issue (id, repository_id, number, title, url, opened_at, status_id,
     status_name, labels, assignees, blocked_by, pull_requests, referenced_by)
   values
@@ -38,6 +36,10 @@ const MOVE_ROWS = `
       now(), '4', 'In progress', '{}', '{}', '{}', '{}', '{}')
   on conflict (id) do nothing;
 `;
+
+// Of another run. Only the test that moves the card: the others run at once.
+const MOVE_RESET =
+  "delete from issue_move where issue_id = 'e2e-move-accepted';";
 
 /** Stores the rows, signs in, and opens the board with only that project. */
 async function openBoard(page: Page, project: string, rows: string) {
@@ -99,7 +101,7 @@ test("shows the board of a project, and keeps its filter", async ({ page }) => {
 test("moves a card to Done and out of it, and keeps it there", async ({
   page,
 }) => {
-  await openBoard(page, "e2e-move", MOVE_ROWS);
+  await openBoard(page, "e2e-move", MOVE_RESET + MOVE_ROWS);
   const column = columnOf(page);
   const card = page
     .getByRole("listitem")
