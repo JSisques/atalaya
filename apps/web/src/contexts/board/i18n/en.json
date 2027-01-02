@@ -4,6 +4,7 @@
       "duplicate": "Duplicate",
       "not-planned": "Not planned"
     },
+    "column": "Column of {{title}}",
     "issueOnGitHub": ", issue on GitHub",
     "noStatus": "No status",
     "own": "Pull request without an issue",
@@ -31,7 +32,18 @@
     "title": "The board is empty"
   },
   "emptyColumn": "No issues here",
+  "errors": {
+    "BOARD_ITEM_NOT_FOUND": "This issue is no longer on the board.",
+    "GITHUB_MOVE_FAILED": "GitHub does not answer. Try again later.",
+    "GITHUB_MOVE_REJECTED": "GitHub does not allow this change.",
+    "GITHUB_SIGN_IN_REQUIRED": "Sign out and sign in again, so that Atalaya can write to GitHub as you."
+  },
   "loading": "Loading the board",
+  "move": {
+    "done": "Moved to {{column}}",
+    "rejected": "GitHub did not accept the change",
+    "stays": "{{ref}} stays in {{column}}."
+  },
   "noMatch": {
     "clear": "Clear filters",
     "description": "Try another search, or clear the filters.",

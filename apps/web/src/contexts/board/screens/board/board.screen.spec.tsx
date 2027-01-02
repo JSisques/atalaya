@@ -1,5 +1,11 @@
 import { ProblemDetailsError } from "@jsisques/ddd-kit/presentation";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useLocation, useNavigate } from "react-router";
 import { describe, expect, it, vi } from "vitest";
@@ -63,9 +69,13 @@ function Url() {
   return <button onClick={() => void navigate(-1)}>Back</button>;
 }
 
-function renderScreen(url = "/", find = async () => ({ items })) {
+function renderScreen(
+  url = "/",
+  find = async () => ({ items }),
+  move: (body: unknown) => Promise<unknown> = async () => {},
+) {
   render(
-    <TestProviders url={url} dependencies={fakeBoardClient({ find })}>
+    <TestProviders url={url} dependencies={fakeBoardClient({ find, move })}>
       <BoardScreen />
       <Url />
     </TestProviders>,
@@ -73,6 +83,7 @@ function renderScreen(url = "/", find = async () => ({ items })) {
   return userEvent.setup();
 }
 
+const COLUMN = /^(Backlog|In progress|In review|Done) \d+$/;
 const column = (name: string) =>
   screen.getByRole("region", { name: new RegExp(`^${name} \\d`) });
 const titles = (name: string) =>
@@ -240,7 +251,7 @@ describe("BoardScreen", () => {
     expect(
       screen.getByText("Try another search, or clear the filters."),
     ).toBeDefined();
-    expect(screen.queryByRole("region")).toBeNull();
+    expect(screen.queryByRole("region", { name: COLUMN })).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Clear filters" }));
 
@@ -272,7 +283,7 @@ describe("BoardScreen", () => {
       screen.getByRole<HTMLInputElement>("radio", { name });
     const onMobile = () =>
       screen
-        .getAllByRole("region")
+        .getAllByRole("region", { name: COLUMN })
         .filter((region) => !region.className.includes("max-md:hidden"))
         .map((region) => region.querySelector("h2")!.textContent);
 
@@ -294,7 +305,7 @@ describe("BoardScreen", () => {
         .getByRole("link", { name: "Activate repositories in Settings" })
         .getAttribute("href"),
     ).toBe("/settings/repositories");
-    expect(screen.queryByRole("region")).toBeNull();
+    expect(screen.queryByRole("region", { name: COLUMN })).toBeNull();
     expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
@@ -327,5 +338,130 @@ describe("BoardScreen", () => {
     await user.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(await loaded()).toBeDefined();
+  });
+
+  const columnOf = (title: string) =>
+    screen.getByRole<HTMLSelectElement>("combobox", {
+      name: `Column of ${title}`,
+    });
+
+  /** The server keeps what it accepted. */
+  const server = () => {
+    let current = items;
+    return {
+      find: async () => ({ items: current }),
+      move: vi.fn(async (body: unknown) => {
+        const { id, column } = body as Pick<
+          BoardItemRestResponseDto,
+          "id" | "column"
+        >;
+        current = current.map((each) =>
+          each.id === id ? { ...each, column } : each,
+        );
+      }),
+    };
+  };
+
+  it("moves a card with its select, and keeps the focus on it", async () => {
+    const { find, move } = server();
+    const user = renderScreen("/", find, move);
+    await loaded();
+
+    await user.selectOptions(columnOf("Build it"), "In review");
+
+    await waitFor(() =>
+      expect(titles("In review")).toEqual(["Build it", "Bump vite"]),
+    );
+    expect(titles("In progress")).toEqual([]);
+    expect(move).toHaveBeenCalledWith({ id: "2", column: "in-review" });
+    expect(document.activeElement).toBe(columnOf("Build it"));
+    expect(await screen.findByText("Moved to In review")).toBeDefined();
+  });
+
+  it("puts the card back after an error, with the focus and an alert", async () => {
+    let reject: (error: Error) => void = () => {};
+    const user = renderScreen(
+      "/",
+      async () => ({ items }),
+      () => new Promise((_, no) => (reject = no)),
+    );
+    await loaded();
+    await user.selectOptions(columnOf("Build it"), "Done");
+    await waitFor(() => expect(titles("Done")).toContain("Build it"));
+    expect(document.activeElement).toBe(columnOf("Build it"));
+
+    reject(new Error("no"));
+
+    await waitFor(() => expect(titles("In progress")).toEqual(["Build it"]));
+    expect(document.activeElement).toBe(columnOf("Build it"));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "GitHub did not accept the change",
+    );
+  });
+
+  it("puts the focus on the chosen column when the card is hidden", async () => {
+    const focus = HTMLElement.prototype.focus;
+    // jsdom has no CSS: on mobile, a hidden column cannot take the focus.
+    const spy = vi
+      .spyOn(HTMLSelectElement.prototype, "focus")
+      .mockImplementation(function (this: HTMLSelectElement) {
+        if (!this.closest('[class*="max-md:hidden"]')) focus.call(this);
+      });
+    const { find, move } = server();
+    const user = renderScreen("/", find, move);
+    await loaded();
+
+    await user.selectOptions(columnOf("Build it"), "Done");
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("radio", { name: "In progress 0" }),
+      ),
+    );
+    spy.mockRestore();
+  });
+
+  const drag = (title: string, to: string) => {
+    const data = new Map<string, string>();
+    const dataTransfer = {
+      get types() {
+        return [...data.keys()];
+      },
+      setData: (type: string, value: string) => data.set(type, value),
+      getData: (type: string) => data.get(type) ?? "",
+    };
+    fireEvent.dragStart(screen.getByText(title).closest("li")!, {
+      dataTransfer,
+    });
+    fireEvent.dragOver(column(to), { dataTransfer });
+    fireEvent.drop(column(to), { dataTransfer });
+  };
+
+  it("moves a card that is dropped on another column", async () => {
+    const { find, move } = server();
+    renderScreen("/", find, move);
+    await loaded();
+
+    drag("Build it", "Backlog");
+
+    await waitFor(() =>
+      expect(titles("Backlog")).toEqual(["Plan it", "Build it"]),
+    );
+    expect(move).toHaveBeenCalledExactlyOnceWith({
+      id: "2",
+      column: "backlog",
+    });
+  });
+
+  it("does nothing for a drop on the column of the card", async () => {
+    const { find, move } = server();
+    renderScreen("/", find, move);
+    await loaded();
+
+    drag("Build it", "In progress");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(move).not.toHaveBeenCalled();
+    expect(titles("In progress")).toEqual(["Build it"]);
   });
 });

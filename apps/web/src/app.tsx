@@ -1,5 +1,7 @@
+import { ToastProvider } from "@jsisques/ui-kit";
 import type { QueryClient } from "@tanstack/react-query";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { BoardScreen } from "@/contexts/board/screens/board/board.screen";
 import { RepositoryListScreen } from "@/contexts/repositories/screens/repository-list/repository-list.screen";
@@ -15,20 +17,27 @@ export interface IAppProps {
 }
 
 export function App({ dependencies, queryClient }: IAppProps) {
+  const { t } = useTranslation();
+
   return (
     <QueryClientProvider client={queryClient}>
       <DependenciesProvider value={dependencies}>
-        <BrowserRouter>
-          <Routes>
-            <Route element={<RootLayout />}>
-              <Route index element={<BoardScreen />} />
-              <Route
-                path="settings/repositories"
-                element={<RepositoryListScreen />}
-              />
-            </Route>
-          </Routes>
-        </BrowserRouter>
+        <ToastProvider
+          label={t("notifications.label")}
+          closeLabel={t("notifications.close")}
+        >
+          <BrowserRouter>
+            <Routes>
+              <Route element={<RootLayout />}>
+                <Route index element={<BoardScreen />} />
+                <Route
+                  path="settings/repositories"
+                  element={<RepositoryListScreen />}
+                />
+              </Route>
+            </Routes>
+          </BrowserRouter>
+        </ToastProvider>
       </DependenciesProvider>
     </QueryClientProvider>
   );

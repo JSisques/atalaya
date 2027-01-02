@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import type { BoardItemRestResponseDto } from "@/core/api/api.types";
 import { BoardCard } from "./board-card.component";
 
@@ -17,10 +18,16 @@ const item: BoardItemRestResponseDto = {
   pullRequests: [],
 };
 
+const onMove = vi.fn();
 const card = (changes: Partial<BoardItemRestResponseDto> = {}) => {
   render(
     <ul>
-      <BoardCard item={{ ...item, ...changes }} />
+      <BoardCard
+        item={{ ...item, ...changes }}
+        onMove={onMove}
+        focused={{ current: null }}
+        onHiddenFocus={() => {}}
+      />
     </ul>,
   );
   return screen.getByRole("listitem");
@@ -39,7 +46,7 @@ describe("BoardCard", () => {
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     // The status is only for the backlog.
-    expect(text).not.toContain("In progress");
+    expect(screen.queryByText("In progress", { selector: "p" })).toBeNull();
   });
 
   it("links its pull requests, with the project of another repository", () => {
@@ -92,5 +99,58 @@ describe("BoardCard", () => {
     expect(
       screen.getByRole("link", { name: "Add Badge, pull request on GitHub" }),
     ).toBeDefined();
+  });
+
+  it("moves an issue with a select of the four columns", async () => {
+    onMove.mockClear();
+    card();
+    const select = screen.getByRole<HTMLSelectElement>("combobox", {
+      name: "Column of Add Badge",
+    });
+    expect(select.value).toBe("in-progress");
+    expect([...select.options].map((option) => option.textContent)).toEqual([
+      "Backlog",
+      "In progress",
+      "In review",
+      "Done",
+    ]);
+    expect(select.className).toContain("max-md:h-11");
+
+    await userEvent.selectOptions(select, "Done");
+
+    expect(onMove).toHaveBeenCalledExactlyOnceWith("done");
+  });
+
+  it("drags an issue, also by its links, which do not drag alone", () => {
+    const element = card({
+      pullRequests: [
+        {
+          project: "ui-kit",
+          number: 25,
+          title: "a",
+          url: "https://github.example/acme/ui-kit/pull/25",
+          state: "open",
+        },
+      ],
+    });
+    const setData = vi.fn();
+
+    expect(element.getAttribute("draggable")).toBe("true");
+    for (const link of screen.getAllByRole("link")) {
+      expect(link.getAttribute("draggable")).toBe("false");
+    }
+    fireEvent.dragStart(element, { dataTransfer: { setData } });
+    expect(setData).toHaveBeenCalledWith("application/x-atalaya-card", "1");
+    expect(element.className).toContain("opacity-45");
+    fireEvent.dragEnd(element);
+    expect(element.className).not.toContain("opacity-45");
+  });
+
+  it("does not move a pull request", () => {
+    const element = card({ type: "pull-request", column: "in-review" });
+
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(element.getAttribute("draggable")).toBe("false");
+    expect(screen.getByRole("link").getAttribute("draggable")).toBeNull();
   });
 });

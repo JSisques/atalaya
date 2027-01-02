@@ -3,9 +3,17 @@ import { BoardColumn } from "./board-column.component";
 
 export default { component: BoardColumn } satisfies Meta<typeof BoardColumn>;
 
+const moves = {
+  onMove: () => {},
+  onDropCard: () => {},
+  focused: { current: null },
+  onHiddenFocus: () => {},
+};
+
 export function Default() {
   return (
     <BoardColumn
+      {...moves}
       column="in-progress"
       shownOnMobile
       items={[
@@ -28,5 +36,5 @@ export function Default() {
 }
 
 export function Empty() {
-  return <BoardColumn column="done" items={[]} shownOnMobile />;
+  return <BoardColumn {...moves} column="done" items={[]} shownOnMobile />;
 }

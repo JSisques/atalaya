@@ -37,9 +37,14 @@ The tests with the real API, in a browser, are in [`apps/e2e`](../e2e/README.md)
 ## Board
 
 `/`, or "Board" in the header, is the board of the issues and pull requests of
-every active repository, in four columns: see [the MVP](../../docs/mvp.md). It is
-read-only. The API gives it all at once, so the app filters it. On mobile it shows
-one column at a time.
+every active repository, in four columns: see [the MVP](../../docs/mvp.md). The
+API gives it all at once, so the app filters it. On mobile it shows one column at a
+time.
+
+An issue moves to another column when it is dragged there, or with the select of
+its card, which is the way of the keyboard and of touch. The move writes its status
+to GitHub, and Done closes it. The card moves at once, and goes back if the API
+fails. Pull requests do not move.
 
 The filters are in the URL, so a reload, the back button and a shared link keep
 them:

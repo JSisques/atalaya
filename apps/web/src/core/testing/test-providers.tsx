@@ -1,6 +1,8 @@
 import { createQueryClient } from "@jsisques/react-kit/query";
+import { ToastProvider } from "@jsisques/ui-kit";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { MemoryRouter } from "react-router";
 import {
   DependenciesProvider,
@@ -20,6 +22,7 @@ export function TestProviders({
   url = "/",
   children,
 }: ITestProvidersProps) {
+  const { t } = useTranslation();
   const [queryClient] = useState(() =>
     createQueryClient({ defaultOptions: { queries: { retry: false } } }),
   );
@@ -35,7 +38,12 @@ export function TestProviders({
   return (
     <QueryClientProvider client={queryClient}>
       <DependenciesProvider value={value}>
-        <MemoryRouter initialEntries={[url]}>{children}</MemoryRouter>
+        <ToastProvider
+          label={t("notifications.label")}
+          closeLabel={t("notifications.close")}
+        >
+          <MemoryRouter initialEntries={[url]}>{children}</MemoryRouter>
+        </ToastProvider>
       </DependenciesProvider>
     </QueryClientProvider>
   );

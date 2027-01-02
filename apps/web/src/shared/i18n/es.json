@@ -17,6 +17,10 @@
     "label": "Principal",
     "settings": "Ajustes"
   },
+  "notifications": {
+    "close": "Cerrar notificación",
+    "label": "Notificaciones"
+  },
   "session": {
     "restoring": "Iniciando sesión…",
     "signIn": "Continuar con GitHub",

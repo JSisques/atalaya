@@ -17,6 +17,10 @@
     "label": "Main",
     "settings": "Settings"
   },
+  "notifications": {
+    "close": "Close notification",
+    "label": "Notifications"
+  },
   "session": {
     "restoring": "Signing in…",
     "signIn": "Continue with GitHub",
