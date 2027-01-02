@@ -6,7 +6,7 @@
   "scripts": {
     "lint": "eslint . --max-warnings 0",
     "check-types": "tsc --noEmit",
-    "test:e2e": "turbo run build --filter=@repo/api --filter=@repo/web && playwright install chromium && playwright test --pass-with-no-tests"
+    "test:e2e": "turbo run build --filter=@repo/api --filter=@repo/web --filter=@repo/worker && playwright install chromium && playwright test --pass-with-no-tests"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

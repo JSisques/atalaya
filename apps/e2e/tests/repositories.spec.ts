@@ -12,7 +12,7 @@ test.beforeEach(({ page }) => page.goto("/"));
 
 test("activates and deactivates a repository", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   let row = await find(page, "e2e-toggle");
   // Exact: "Deactivate" also has "activate".
   const button = (name: string) =>
@@ -43,7 +43,7 @@ test("activates and deactivates a repository", async ({ page }) => {
 
 test("shows its texts in Spanish", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("combobox", { name: "Language" }).selectOption("es");
 
   await expect(

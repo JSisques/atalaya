@@ -651,6 +651,72 @@
           "TrackedRepository"
         ]
       }
+    },
+    "/v1/board": {
+      "get": {
+        "operationId": "BoardItemController_find_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardListRestResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "BoardItem"
+        ]
+      }
     }
   },
   "info": {
@@ -739,6 +805,129 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RepositoryRestResponseDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "BoardPullRequestRestResponseDto": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "The name of its repository"
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "draft",
+              "merged",
+              "closed"
+            ]
+          }
+        },
+        "required": [
+          "project",
+          "number",
+          "title",
+          "url",
+          "state"
+        ]
+      },
+      "BoardItemRestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "issue",
+              "pull-request"
+            ]
+          },
+          "project": {
+            "type": "string",
+            "description": "The name of its repository"
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "column": {
+            "type": "string",
+            "enum": [
+              "backlog",
+              "in-progress",
+              "in-review",
+              "done"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "closeReason": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "not-planned",
+              "duplicate",
+              null
+            ],
+            "nullable": true
+          },
+          "draft": {
+            "type": "boolean"
+          },
+          "pullRequests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardPullRequestRestResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "project",
+          "number",
+          "title",
+          "url",
+          "column",
+          "status",
+          "closeReason",
+          "draft",
+          "pullRequests"
+        ]
+      },
+      "BoardListRestResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardItemRestResponseDto"
             }
           }
         },

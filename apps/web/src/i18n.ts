@@ -2,6 +2,8 @@ import { en as kitEn, es as kitEs } from "@jsisques/react-kit/i18n";
 import i18n from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import { initReactI18next } from "react-i18next";
+import boardEn from "@/contexts/board/i18n/en.json";
+import boardEs from "@/contexts/board/i18n/es.json";
 import repositoriesEn from "@/contexts/repositories/i18n/en.json";
 import repositoriesEs from "@/contexts/repositories/i18n/es.json";
 import sharedEn from "@/shared/i18n/en.json";
@@ -10,10 +12,12 @@ import sharedEs from "@/shared/i18n/es.json";
 // The texts of a context go under its name, so two contexts cannot collide.
 const en = {
   ...sharedEn,
+  board: boardEn,
   repositories: repositoriesEn,
 };
 const es = {
   ...sharedEs,
+  board: boardEs,
   repositories: repositoriesEs,
 };
 

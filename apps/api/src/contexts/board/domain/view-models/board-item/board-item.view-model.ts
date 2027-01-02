@@ -1,0 +1,54 @@
+import type { BoardCloseReasonEnum } from "@/contexts/board/domain/enums/board-close-reason/board-close-reason.enum";
+import type { BoardColumnEnum } from "@/contexts/board/domain/enums/board-column/board-column.enum";
+import type { BoardItemTypeEnum } from "@/contexts/board/domain/enums/board-item-type/board-item-type.enum";
+import type { BoardPullRequestStateEnum } from "@/contexts/board/domain/enums/board-pull-request-state/board-pull-request-state.enum";
+
+export interface IBoardItemViewModelProps {
+  id: string;
+  type: BoardItemTypeEnum;
+  /** The name of its repository. */
+  project: string;
+  number: number;
+  title: string;
+  url: string;
+  column: BoardColumnEnum;
+  status: string | null;
+  closeReason: BoardCloseReasonEnum | null;
+  draft: boolean;
+  pullRequests: {
+    project: string;
+    number: number;
+    title: string;
+    url: string;
+    state: BoardPullRequestStateEnum;
+  }[];
+}
+
+/** A card of the board. */
+export class BoardItemViewModel {
+  readonly id: string;
+  readonly type: BoardItemTypeEnum;
+  readonly project: string;
+  readonly number: number;
+  readonly title: string;
+  readonly url: string;
+  readonly column: BoardColumnEnum;
+  readonly status: string | null;
+  readonly closeReason: BoardCloseReasonEnum | null;
+  readonly draft: boolean;
+  readonly pullRequests: IBoardItemViewModelProps["pullRequests"];
+
+  constructor(props: IBoardItemViewModelProps) {
+    this.id = props.id;
+    this.type = props.type;
+    this.project = props.project;
+    this.number = props.number;
+    this.title = props.title;
+    this.url = props.url;
+    this.column = props.column;
+    this.status = props.status;
+    this.closeReason = props.closeReason;
+    this.draft = props.draft;
+    this.pullRequests = props.pullRequests;
+  }
+}

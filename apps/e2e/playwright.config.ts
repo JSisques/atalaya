@@ -34,10 +34,12 @@ export default defineConfig({
     {
       name: "api",
       command:
-        "docker compose -f ../api/docker-compose.yml up -d --wait && pnpm --filter @repo/api db:migrate && pnpm --filter @repo/api start",
+        "docker compose -f ../api/docker-compose.yml up -d --wait && pnpm --filter @repo/api db:migrate && pnpm --filter @repo/worker db:migrate && pnpm --filter @repo/api start",
       url: `${API_URL}/health/live`,
       env: {
         DATABASE_URL: "postgres://atalaya:atalaya@localhost:5432/atalaya",
+        // The migrations of the worker ask for it; they do not connect to Redis.
+        REDIS_URL: "redis://localhost:6379",
         // All the tests are the same client.
         RATE_LIMIT: "10000",
         // The client of the GitHub App, and the owner of the fake.

@@ -1,0 +1,50 @@
+{
+  "card": {
+    "closed": {
+      "duplicate": "Duplicate",
+      "not-planned": "Not planned"
+    },
+    "issueOnGitHub": ", issue on GitHub",
+    "noStatus": "No status",
+    "own": "Pull request without an issue",
+    "ownDraft": "Pull request without an issue · draft",
+    "pullRequestOnGitHub": ", pull request on GitHub",
+    "state": {
+      "closed": "closed",
+      "draft": "draft",
+      "merged": "merged",
+      "open": "open"
+    }
+  },
+  "clear": "Clear",
+  "column": {
+    "backlog": "Backlog",
+    "done": "Done",
+    "in-progress": "In progress",
+    "in-review": "In review",
+    "label": "Column"
+  },
+  "count": "{{shown}} of {{total}} items",
+  "empty": {
+    "action": "Activate repositories in Settings",
+    "description": "It shows the issues and pull requests of your active repositories.",
+    "title": "The board is empty"
+  },
+  "emptyColumn": "No issues here",
+  "loading": "Loading the board",
+  "noMatch": {
+    "clear": "Clear filters",
+    "description": "Try another search, or clear the filters.",
+    "title": "No issues match these filters"
+  },
+  "notPlanned": "Not planned and duplicates",
+  "project": {
+    "all": "All projects",
+    "label": "Project"
+  },
+  "search": {
+    "label": "Search by title, project or #number",
+    "placeholder": "Search issues"
+  },
+  "title": "Board"
+}
