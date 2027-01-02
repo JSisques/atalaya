@@ -20,6 +20,7 @@ export interface IBoardColumnProps extends Pick<
     item: BoardItemRestResponseDto,
     column: BoardItemRestResponseDto["column"],
   ) => void;
+  readonly onOpen: (item: BoardItemRestResponseDto) => void;
   /** A card was dropped here: it is the `id` of the card. */
   readonly onDropCard: (id: string) => void;
 }
@@ -29,6 +30,7 @@ export function BoardColumn({
   items,
   shownOnMobile,
   onMove,
+  onOpen,
   onDropCard,
   focused,
   onHiddenFocus,
@@ -40,7 +42,7 @@ export function BoardColumn({
   const isCard = (event: DragEvent) => cardDrag(event.dataTransfer).isCard();
 
   return (
-    // From 768px the column scrolls. The keyboard reaches it through its links.
+    // From 768px the column scrolls. The keyboard reaches it through its titles.
     <section
       aria-labelledby={heading}
       onDragOver={(event) => {
@@ -84,6 +86,7 @@ export function BoardColumn({
               key={item.id}
               item={item}
               onMove={(to) => onMove(item, to)}
+              onOpen={() => onOpen(item)}
               focused={focused}
               onHiddenFocus={onHiddenFocus}
             />

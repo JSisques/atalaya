@@ -46,6 +46,19 @@ its card, which is the way of the keyboard and of touch. The move writes its sta
 to GitHub, and Done closes it. The card moves at once, and goes back if the API
 fails. Pull requests do not move.
 
+"New issue" creates one in an active repository, as a feature or a bug. The
+repository starts chosen when the board is filtered by its project.
+
+The title of an issue opens its panel: the description and the comments, as plain
+text, the move to another column, "Close as completed", a form to comment and
+"Edit" for the title and the description. Both are read from GitHub when the panel
+opens. The board can still be used beside it, and on mobile it fills the screen.
+The title of a pull request is a link to GitHub.
+
+Every change is made in GitHub. If it fails, what was typed stays. When a new
+issue or a comment gets no answer, the app says that GitHub may have done it:
+look there before sending it again.
+
 The filters are in the URL, so a reload, the back button and a shared link keep
 them:
 

@@ -5,6 +5,7 @@ export default { component: BoardColumn } satisfies Meta<typeof BoardColumn>;
 
 const moves = {
   onMove: () => {},
+  onOpen: () => {},
   onDropCard: () => {},
   focused: { current: null },
   onHiddenFocus: () => {},

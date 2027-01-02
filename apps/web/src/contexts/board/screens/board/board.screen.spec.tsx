@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 import { TestProviders } from "@/core/testing/test-providers";
 import type { BoardItemRestResponseDto } from "@/core/api/api.types";
 import { fakeBoardClient } from "@/contexts/board/utils/fake-board-client/fake-board-client.util";
+import { fakeIssueDetail } from "@/contexts/board/utils/fake-issue-detail/fake-issue-detail.util";
 import { BoardScreen } from "./board.screen";
 
 const item = (
@@ -69,13 +70,23 @@ function Url() {
   return <button onClick={() => void navigate(-1)}>Back</button>;
 }
 
+// The detail of each card has its title.
+const detail = async (id: string) =>
+  fakeIssueDetail({
+    id,
+    title: items.find((each) => each.id === id)!.title,
+  });
+
 function renderScreen(
   url = "/",
   find = async () => ({ items }),
   move: (body: unknown) => Promise<unknown> = async () => {},
 ) {
   render(
-    <TestProviders url={url} dependencies={fakeBoardClient({ find, move })}>
+    <TestProviders
+      url={url}
+      dependencies={fakeBoardClient({ find, move, detail })}
+    >
       <BoardScreen />
       <Url />
     </TestProviders>,
@@ -90,7 +101,11 @@ const titles = (name: string) =>
   within(column(name))
     .queryAllByRole("listitem")
     .map(
-      (card) => within(card).getAllByRole("link")[0]!.textContent.split(",")[0],
+      (card) =>
+        // The title of an issue is a button, and of a pull request a link.
+        (
+          within(card).queryByRole("button") ?? within(card).getByRole("link")
+        ).textContent.split(",")[0],
     );
 const board = () => ({
   backlog: titles("Backlog"),
@@ -463,5 +478,140 @@ describe("BoardScreen", () => {
 
     expect(move).not.toHaveBeenCalled();
     expect(titles("In progress")).toEqual(["Build it"]);
+  });
+
+  const title = (name: string) =>
+    within(column("In progress")).getByRole("button", { name });
+  const panel = (name: string) => screen.queryByRole("dialog", { name });
+
+  it("offers a new issue, also on an empty board", async () => {
+    renderScreen("/", async () => ({ items: [] }));
+    await screen.findByText("The board is empty");
+
+    expect(screen.getByRole("button", { name: "New issue" })).toBeDefined();
+  });
+
+  it.each(["button", "Escape"])(
+    "opens the panel of a title, and gives it the focus back after %s",
+    async (way) => {
+      const user = renderScreen();
+      await loaded();
+
+      await user.click(title("Build it"));
+      expect(panel("Build it")).not.toBeNull();
+      if (way === "button") {
+        await user.click(screen.getByRole("button", { name: "Close panel" }));
+      } else {
+        await user.keyboard("{Escape}");
+      }
+
+      await waitFor(() => expect(panel("Build it")).toBeNull());
+      await waitFor(() =>
+        expect(document.activeElement).toBe(title("Build it")),
+      );
+    },
+  );
+
+  it("has only one panel", async () => {
+    const user = renderScreen();
+    await loaded();
+    await user.click(title("Build it"));
+
+    await user.click(screen.getByRole("button", { name: "Plan it" }));
+
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(panel("Plan it")).not.toBeNull();
+  });
+
+  it("moves the card from the panel, and finds its title afterwards", async () => {
+    const { find, move } = server();
+    const user = renderScreen("/", find, move);
+    await loaded();
+    await user.click(title("Build it"));
+
+    await user.click(
+      screen.getByRole("button", { name: "Close as completed" }),
+    );
+
+    await waitFor(() => expect(titles("Done")).toContain("Build it"));
+    expect(move).toHaveBeenCalledExactlyOnceWith({ id: "2", column: "done" });
+    expect(panel("Build it")).not.toBeNull();
+    expect(
+      screen.getByRole<HTMLSelectElement>("combobox", { name: "Column" }).value,
+    ).toBe("done");
+    // The button is gone, and the focus stays in the panel.
+    expect(document.activeElement).toBe(
+      screen.getByRole("combobox", { name: "Column" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Close panel" }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(column("Done")).getByRole("button", { name: "Build it" }),
+      ),
+    );
+  });
+
+  it("closes the panel when its card leaves the board", async () => {
+    let current = items;
+    const user = renderScreen("/", async () => ({ items: current }));
+    await loaded();
+    await user.click(title("Build it"));
+
+    current = items.filter((each) => each.id !== "2");
+    window.dispatchEvent(new Event("visibilitychange"));
+
+    await waitFor(() => expect(panel("Build it")).toBeNull());
+    current = items;
+    window.dispatchEvent(new Event("visibilitychange"));
+    await waitFor(() => expect(title("Build it")).toBeDefined());
+    expect(panel("Build it")).toBeNull();
+  });
+
+  it("preselects the repository of the filtered project", async () => {
+    render(
+      <TestProviders
+        url="/?filter[project][eq]=web"
+        dependencies={fakeBoardClient({
+          find: async () => ({ items }),
+          repositories: async () => ({
+            items: [
+              {
+                id: "9",
+                name: "web",
+                url: "https://github.example/acme/web",
+                private: false,
+                fork: false,
+                pushedAt: null,
+                active: true,
+              },
+            ],
+          }),
+        })}
+      >
+        <BoardScreen />
+      </TestProviders>,
+    );
+    await loaded();
+
+    await userEvent.click(screen.getByRole("button", { name: "New issue" }));
+
+    expect(
+      (
+        await screen.findByRole<HTMLSelectElement>("combobox", {
+          name: "Repository",
+        })
+      ).value,
+    ).toBe("9");
+  });
+
+  it("drags an issue from its title", async () => {
+    const { find, move } = server();
+    renderScreen("/", find, move);
+    await loaded();
+
+    expect(title("Build it").closest("li")!.draggable).toBe(true);
+    drag("Build it", "Done");
+
+    await waitFor(() => expect(move).toHaveBeenCalledOnce());
   });
 });

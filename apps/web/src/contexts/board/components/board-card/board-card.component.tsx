@@ -9,6 +9,8 @@ import { cardDrag } from "@/contexts/board/utils/card-drag/card-drag.util";
 export interface IBoardCardProps {
   readonly item: BoardItemRestResponseDto;
   readonly onMove: (column: BoardItemRestResponseDto["column"]) => void;
+  /** The title of an issue was pressed. */
+  readonly onOpen: () => void;
   /** The card whose select had the focus when its column changed. */
   readonly focused: RefObject<string | null>;
   /** The select cannot take the focus back, because its column is hidden. */
@@ -21,6 +23,7 @@ const LINK = "underline-offset-4 hover:underline max-md:min-h-11 max-md:py-2.5";
 export function BoardCard({
   item,
   onMove,
+  onOpen,
   focused,
   onHiddenFocus,
 }: IBoardCardProps) {
@@ -60,18 +63,27 @@ export function BoardCard({
       <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
         <Badge variant="secondary">{item.project}</Badge>#{item.number}
       </p>
-      <a
-        href={item.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        draggable={linkDrag}
-        className={`block font-medium ${LINK}`}
-      >
-        {item.title}
-        <span className="sr-only">
-          {t(`board.card.${pullRequest ? "pullRequest" : "issue"}OnGitHub`)}
-        </span>
-      </a>
+      {pullRequest ? (
+        <a
+          href={item.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`block font-medium ${LINK}`}
+        >
+          {item.title}
+          <span className="sr-only">{t("board.card.pullRequestOnGitHub")}</span>
+        </a>
+      ) : (
+        <button
+          type="button"
+          // How the board finds it, to give it the focus back.
+          data-card={item.id}
+          onClick={onOpen}
+          className={`block cursor-pointer rounded-sm text-left font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring ${LINK}`}
+        >
+          {item.title}
+        </button>
+      )}
       {item.pullRequests.map((pr) => (
         <p
           key={pr.url}

@@ -66,6 +66,36 @@ export interface BoardListRestResponseDto {
   items: BoardItemRestResponseDto[];
 }
 
+export interface BoardIssueCreatedRestResponseDto {
+  /** The one of its card */
+  id: string;
+  /** The name of its repository */
+  project: string;
+  number: number;
+}
+
+export interface BoardIssueCommentRestResponseDto {
+  id: string;
+  /** Null for a deleted account */
+  author: string | null;
+  body: string;
+  /** @format date-time */
+  createdAt: string;
+}
+
+export interface BoardIssueDetailRestResponseDto {
+  id: string;
+  title: string;
+  /** Empty when the issue has none */
+  description: string;
+  /** Null for a deleted account */
+  author: string | null;
+  /** The last 100, oldest first */
+  comments: BoardIssueCommentRestResponseDto[];
+  /** How many it has in GitHub */
+  commentCount: number;
+}
+
 export interface RequestIssue {
   detail: string;
   /** Where it is in the body */
@@ -95,4 +125,22 @@ export interface SessionControllerSignInV1Payload {
 export interface BoardItemControllerMoveV1Payload {
   id: string;
   column: "backlog" | "in-progress" | "in-review" | "done";
+}
+
+export interface BoardIssueControllerCreateV1Payload {
+  repositoryId: string;
+  type: "feature" | "bug";
+  title: string;
+  description: string;
+}
+
+export interface BoardIssueControllerEditV1Payload {
+  id: string;
+  title?: string;
+  description?: string;
+}
+
+export interface BoardIssueControllerCommentV1Payload {
+  id: string;
+  body: string;
 }

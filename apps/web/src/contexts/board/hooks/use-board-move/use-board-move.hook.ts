@@ -10,6 +10,7 @@ import type {
 } from "@/core/api/api.types";
 import { useDependencies } from "@/core/dependencies/dependencies";
 import {
+  BOARD_MOVE_KEY,
   BOARD_QUERY_RESOURCE,
   moveBoardItem,
 } from "@/contexts/board/api/rest/board/board.rest";
@@ -19,8 +20,6 @@ export interface IBoardMoveVariables {
   readonly item: BoardItemRestResponseDto;
   readonly column: BoardItemRestResponseDto["column"];
 }
-
-const MOVE_KEY = [BOARD_QUERY_RESOURCE, "move"];
 
 const moved = (
   card: BoardItemRestResponseDto,
@@ -61,9 +60,9 @@ export function useBoardMove() {
     `${project} #${number}`;
 
   return useMutation({
-    mutationKey: MOVE_KEY,
+    mutationKey: BOARD_MOVE_KEY,
     // One after another, so the last move of a card is the last one in GitHub.
-    scope: { id: MOVE_KEY.join() },
+    scope: { id: BOARD_MOVE_KEY.join() },
     mutationFn: ({ item, column }: IBoardMoveVariables) =>
       moveBoardItem(dependencies, { id: item.id, column }),
     onMutate: async ({ item, column }) => {
@@ -98,7 +97,7 @@ export function useBoardMove() {
     },
     onSettled: () => {
       // This one still counts. Reading before the last one would undo the others.
-      if (queryClient.isMutating({ mutationKey: MOVE_KEY }) === 1) {
+      if (queryClient.isMutating({ mutationKey: BOARD_MOVE_KEY }) === 1) {
         confirmed.current.clear();
         void queryClient.invalidateQueries({ queryKey });
       }

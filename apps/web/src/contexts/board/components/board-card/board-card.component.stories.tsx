@@ -27,6 +27,7 @@ const item = {
 
 const moves = {
   onMove: () => {},
+  onOpen: () => {},
   focused: { current: null },
   onHiddenFocus: () => {},
 };
