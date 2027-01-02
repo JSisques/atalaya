@@ -17,4 +17,10 @@ export interface IBoardIssue {
   status: string | null;
   /** Ids of pull requests, which may not have a row. */
   pullRequests: string[];
+  /**
+   * What the worker read last, which the fields above may be ahead of after a
+   * move.
+   */
+  workerStatusId: string | null;
+  workerClosedAt: Date | null;
 }

@@ -41,7 +41,7 @@ export class BoardItemFindAllHandler implements IQueryHandler<BoardItemFindAllQu
           number: issue.number,
           title: issue.title,
           url: issue.url,
-          column: issue.closedAt ? BoardColumnEnum.DONE : issue.statusColumn,
+          column: BoardItemViewModel.columnOfIssue(issue),
           status: issue.status,
           closeReason: issue.closeReason,
           draft: false,

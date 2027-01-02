@@ -177,6 +177,62 @@ describe("OpenAPI document (e2e)", () => {
     github.down = false;
   });
 
+  it("describes the moves of the board and their errors", async () => {
+    const github = await testGithub();
+    const repository = `openapi-move-${Math.floor(Math.random() * 1e12) + 1}`;
+    const connection = app.get(MikroORM).em.getConnection();
+    await connection.execute(
+      `insert into tracked_repository (id, external_id, active, created_at, version)
+       values (?, ?, true, now(), 1)`,
+      [randomUUID(), repository],
+    );
+    await connection.execute(
+      `insert into issue (id, repository_id, number, title, url, opened_at, labels,
+         assignees, blocked_by, pull_requests, referenced_by)
+       values (?, ?, 1, 'sample', ?, now(), '{}', '{}', '{}', '{}', '{}')`,
+      [
+        repository,
+        repository,
+        `https://github.example/acme/${repository}/issues/1`,
+      ],
+    );
+    // The sign in keeps the token that a move writes with.
+    const post = (endpoint: string) =>
+      http()
+        .post(`/v1/auth/${endpoint}`)
+        .set("origin", new URL(process.env["AUTH_REDIRECT_URI"]!).origin);
+    const started = await post("authorization");
+    const { url } = started.body as { url: string };
+    const signedInWith = await post("sign-in")
+      .set("cookie", String(started.headers["set-cookie"]).split(";")[0]!)
+      .send({
+        code: github.authorize(url),
+        state: new URL(url).searchParams.get("state"),
+      })
+      .expect(200);
+    const route = "/v1/board/moves";
+    const move = (id: string, column = "done") =>
+      http().post(route).send({ id, column });
+
+    github.patchStatus = 422;
+    expectDocumented(await move(repository), "post", route, 422);
+    github.patchStatus = 500;
+    expectDocumented(await move(repository), "post", route, 503);
+    github.patchStatus = null;
+    await move(repository).expect(204);
+    expect(document.paths[route]?.post?.responses).toHaveProperty("204");
+    expectDocumented(await move(repository, "todo"), "post", route, 400);
+    expectDocumented(await move("unknown"), "post", route, 404);
+    const can = vi
+      .spyOn(app.get<IAuthorizer>(AUTHORIZER), "can")
+      .mockResolvedValue(false);
+    expectDocumented(await move(repository), "post", route, 403);
+    can.mockRestore();
+    await post("sign-out")
+      .set("cookie", String(signedInWith.headers["set-cookie"]).split(";")[0]!)
+      .expect(204);
+  });
+
   it("describes the board and its errors", async () => {
     const id = `openapi-board-${Math.floor(Math.random() * 1e12) + 1}`;
     const url = (kind: string) => `https://github.example/acme/${id}/${kind}/1`;

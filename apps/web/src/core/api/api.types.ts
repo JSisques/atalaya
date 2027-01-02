@@ -91,3 +91,8 @@ export interface SessionControllerSignInV1Payload {
   /** @minLength 1 */
   state: string;
 }
+
+export interface BoardItemControllerMoveV1Payload {
+  id: string;
+  column: "backlog" | "in-progress" | "in-review" | "done";
+}
