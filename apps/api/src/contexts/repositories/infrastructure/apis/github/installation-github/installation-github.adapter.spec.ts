@@ -13,6 +13,7 @@ const adapter = new InstallationGithubAdapter({
   appId: "123",
   privateKey,
   apiUrl: "https://github.example",
+  url: "https://github.example",
 });
 const TOKEN = "ghs_installationToken";
 

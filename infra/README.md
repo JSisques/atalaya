@@ -28,8 +28,8 @@ of [the API](../apps/api/docker-compose.yml) and of [the worker](../apps/worker/
   sends that path to `api:3000`.
 - The address of the proxies in front of the API, as
   [`TRUST_PROXY`](../apps/api/README.md#behind-a-proxy).
-- An OpenID Connect provider, and the
-  [settings of it](../apps/api/README.md#authentication) in the API.
+- A [GitHub App](../apps/api/README.md#github-app), and the
+  [settings of the sign in](../apps/api/README.md#authentication) in the API.
 - HTTPS in front of the web app and the API.
 - No public access to PostgreSQL, to Redis, or to the port of the worker, which only has the health checks.
 

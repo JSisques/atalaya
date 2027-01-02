@@ -21,6 +21,7 @@ describe("loadGithubConfig", () => {
     expect(config).toMatchObject({
       appId: "123",
       apiUrl: "https://api.github.com",
+      url: "https://github.com",
     });
     expect(config.privateKey.equals(rsa)).toBe(true);
   });
@@ -65,6 +66,22 @@ describe("loadGithubConfig", () => {
     (GITHUB_API_URL) => {
       expect(() => loadGithubConfig({ ...env, GITHUB_API_URL })).toThrow(
         "Invalid GITHUB_API_URL",
+      );
+    },
+  );
+
+  it.each([
+    ["http://127.0.0.1:1234", "http://127.0.0.1:1234"],
+    ["https://github.example//", "https://github.example"],
+  ])("reads the URL %s", (GITHUB_URL, url) => {
+    expect(loadGithubConfig({ ...env, GITHUB_URL }).url).toBe(url);
+  });
+
+  it.each(["github.example", "http://github.example"])(
+    "rejects the URL %s",
+    (GITHUB_URL) => {
+      expect(() => loadGithubConfig({ ...env, GITHUB_URL })).toThrow(
+        "Invalid GITHUB_URL",
       );
     },
   );

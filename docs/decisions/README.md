@@ -11,3 +11,4 @@
 | [0007](0007-the-worker-owns-the-event-log.md)                  | The worker owns the event log, and finds by itself what to import          |
 | [0008](0008-the-sync-reads-the-whole-history-again.md)         | The sync reads the whole history again every hour                          |
 | [0009](0009-the-projections-are-built-from-whole-timelines.md) | The projections are built from whole timelines                             |
+| [0010](0010-sign-in-with-the-github-app.md)                    | The owner signs in with the GitHub App                                     |

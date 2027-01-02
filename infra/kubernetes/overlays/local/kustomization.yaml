@@ -21,15 +21,12 @@ replicas:
 configMapGenerator:
   - name: api
     literals:
-      - AUTH_ISSUER=http://localhost:8090/default
-      - AUTH_AUDIENCE=atalaya-api
-      - AUTH_CLIENT_ID=atalaya-web
+      # Made up: to sign in, set the ones of your GitHub App and account.
+      - AUTH_CLIENT_ID=your-client-id
+      - AUTH_OWNER_ID=1234567
       - AUTH_REDIRECT_URI=http://localhost:8080/auth/callback
       # No real App: the repositories answer that it is not connected.
       - GITHUB_APP_ID=1
   - name: worker
     literals:
       - GITHUB_APP_ID=1
-
-patches:
-  - path: provider.yaml

@@ -20,9 +20,9 @@ A personal dashboard and MCP server to see and move the work of my GitHub reposi
 
 ### Apps
 
-- `@repo/api`: a [NestJS](https://nestjs.com/) DDD/CQRS API app with PostgreSQL, over REST, MCP, with the access tokens of an OpenID Connect provider; see [its README](apps/api/README.md)
+- `@repo/api`: a [NestJS](https://nestjs.com/) DDD/CQRS API app with PostgreSQL, over REST, MCP, where the owner signs in with GitHub; see [its README](apps/api/README.md)
 - `@repo/worker`: a [NestJS](https://nestjs.com/) app for scheduled tasks and background jobs, with [BullMQ](https://docs.bullmq.io/) on Redis and a DDD/CQRS base like the one of the API; see [its README](apps/worker/README.md)
-- `@repo/web`: a [React](https://react.dev/) single page application with Tailwind CSS 4, that calls the API over REST, and sign in with the provider; see [its README](apps/web/README.md)
+- `@repo/web`: a [React](https://react.dev/) single page application with Tailwind CSS 4, that calls the API over REST, and signs in with GitHub; see [its README](apps/web/README.md)
 - `@repo/e2e`: [Playwright](https://playwright.dev/) tests of the web app and the API together, in a browser; see [its README](apps/e2e/README.md)
 
 ### Infrastructure

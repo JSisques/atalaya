@@ -103,16 +103,11 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       # The address of `web`, the only one that can say who the client is.
       TRUST_PROXY: 10.213.90.2
-      # The OpenID Connect provider. See README.md.
-      AUTH_ISSUER: ${AUTH_ISSUER:?set it in .env}
-      AUTH_AUDIENCE: ${AUTH_AUDIENCE:?set it in .env}
+      # Who can sign in, with the GitHub App. See README.md.
+      AUTH_OWNER_ID: ${AUTH_OWNER_ID:?set it in .env}
       AUTH_CLIENT_ID: ${AUTH_CLIENT_ID:?set it in .env}
       AUTH_CLIENT_SECRET: ${AUTH_CLIENT_SECRET:?set it in .env}
       AUTH_REDIRECT_URI: ${AUTH_REDIRECT_URI:?set it in .env}
-      # Empty uses the defaults of the API.
-      AUTH_SCOPE: ${AUTH_SCOPE:-}
-      AUTH_PERMISSIONS_CLAIM: ${AUTH_PERMISSIONS_CLAIM:-}
-      AUTH_TENANT_CLAIM: ${AUTH_TENANT_CLAIM:-}
       # The GitHub App. See README.md.
       GITHUB_APP_ID: ${GITHUB_APP_ID:?set it in .env}
       GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:?set it in .env}

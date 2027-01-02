@@ -10,8 +10,7 @@ POSTGRES_PASSWORD=$(openssl rand -hex 16)
 BACKUP_S3_SECRET_ACCESS_KEY=$(openssl rand -hex 16)
 export POSTGRES_PASSWORD BACKUP_S3_SECRET_ACCESS_KEY BACKUP_KEEP=2
 # Compose asks for them, but the API does not run here.
-export AUTH_ISSUER=- AUTH_AUDIENCE=-
-export AUTH_CLIENT_ID=- AUTH_CLIENT_SECRET=- AUTH_REDIRECT_URI=-
+export AUTH_CLIENT_ID=- AUTH_CLIENT_SECRET=- AUTH_OWNER_ID=- AUTH_REDIRECT_URI=-
 # The worker reads the key at startup: a throwaway one.
 export GITHUB_APP_ID=1
 GITHUB_APP_PRIVATE_KEY=$(openssl genrsa 2048 2>/dev/null | base64 | tr -d '\n')

@@ -17,8 +17,8 @@ from the repository root:
 pnpm --filter @repo/web dev   # http://localhost:5173
 ```
 
-Press "Sign in" and type any user in the page of the
-[local provider](../api/README.md#local-provider).
+Press "Continue with GitHub". The API needs
+[a GitHub App](../api/README.md#github-app), and only its owner gets in.
 
 ## Commands
 
@@ -54,20 +54,25 @@ In production, [the image](#container-image) does the same.
 The app signs in through the
 [session endpoints of the API](../api/README.md#session-endpoints), with
 [`/session` of react-kit](https://github.com/JSisques/react-kit#session). It has
-no setting of the provider: the API has them all.
+no setting of GitHub: the API has them all.
 
 - The access token is only in memory. The refresh token is in a cookie that
   JavaScript cannot read.
-- "Sign in" sends the user to the provider, which sends them back to
+- "Continue with GitHub" sends the user to GitHub, which sends them back to
   `/auth/callback`. They then return to the page where they were.
-- A reload restores the session. After a 401, the app gets a new access token and
-  repeats the call. If the API cannot give one, the app asks to sign in again.
-- A 403 does not sign out: the screen says that the user has no permission.
+- Only the owner gets in. For any other account the screen says so and offers
+  "Use another account".
+- A reload restores the session. If the server fails then, the screen offers to
+  try again.
+- After a 401, the app gets a new access token and repeats the call. If the API
+  rejects the refresh, the screen says that the session ended.
+- A 403 of any other call does not sign out: the screen says that the user has no
+  permission.
 
 `src/core/session/` has the session, which is in `useDependencies`. The specs
 and the stories use `core/testing/fake-session.ts`. `SessionGate`, in the root
-layout, shows the pages only to a user who signed in. It is not what protects the
-data: the API is.
+layout, shows the pages only to a user who signed in, and the `SignIn` screen to
+the others. It is not what protects the data: the API is.
 
 To [call the API](#call-the-api), use what `src/core/dependencies/` gives: it sends
 the token. A client of your own needs `authorizationHeaders` and `session.refresh`

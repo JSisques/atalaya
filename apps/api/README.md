@@ -5,7 +5,7 @@ base on [`@jsisques/ddd-kit`](https://github.com/JSisques/ddd-kit) and
 [`@jsisques/nestjs-kit`](https://github.com/JSisques/nestjs-kit), with
 PostgreSQL and [MikroORM](https://mikro-orm.io/), served over the [transports](#endpoints) below, and linted by
 [`@jsisques/eslint-config`](https://github.com/JSisques/eslint-config).
-Users sign in at an external OpenID Connect provider: see
+Only its owner can use it, and signs in with GitHub: see
 [Authentication](#authentication).
 
 `ddd-kit` defines the framework-free contracts. `nestjs-kit` connects them to
@@ -19,12 +19,15 @@ From the repository root:
 
 ```sh
 pnpm install
-docker compose -f apps/api/docker-compose.yml up -d --wait     # PostgreSQL and the provider
+docker compose -f apps/api/docker-compose.yml up -d --wait     # PostgreSQL
 cp apps/api/.env.example apps/api/.env
 pnpm --filter @repo/api db:migrate
 pnpm --filter @repo/api build
 pnpm --filter @repo/api start
 ```
+
+Before you start it, fill in the file that you copied with what your
+[GitHub App](#github-app) gives.
 
 ## Environment variables
 
@@ -33,32 +36,28 @@ missing or invalid. `dev`, `start` and `db:*` also read them from
 `apps/api/.env`, if it exists. A variable that is already in the environment
 wins. Git ignores that file, and the image does not have it.
 
-| Variable                      | Required | Meaning                                                                                                  |
-| ----------------------------- | -------- | -------------------------------------------------------------------------------------------------------- |
-| `AUTH_AUDIENCE`               | yes      | The `aud` that the [access tokens](#authentication) of this api have                                     |
-| `AUTH_CLIENT_ID`              | yes      | Client of the web app in the provider, for the [session](#session-endpoints)                             |
-| `AUTH_CLIENT_SECRET`          | yes      | Secret of that client                                                                                    |
-| `AUTH_ISSUER`                 | yes      | URL of the provider, exactly as in the `iss` of its tokens. `https://`, or `http://` for a loopback host |
-| `AUTH_PERMISSIONS_CLAIM`      | no       | Claim with the [permissions](#permissions), `scope` by default                                           |
-| `AUTH_REDIRECT_URI`           | yes      | The `/auth/callback` of the web app. Its origin is the only one that can use the session                 |
-| `AUTH_SCOPE`                  | no       | Scopes of the sign in, with `openid`. `openid offline_access` by default                                 |
-| `AUTH_TENANT_CLAIM`           | no       | Claim with the tenant of the user, `tenant_id` by default                                                |
-| `DATABASE_URL`                | yes      | `postgres://` or `postgresql://` URL                                                                     |
-| `GITHUB_API_URL`              | no       | URL of the API of GitHub, `https://api.github.com` by default. Only the tests set it                     |
-| `GITHUB_APP_ID`               | yes      | Id of the [GitHub App](#github-app)                                                                      |
-| `GITHUB_APP_PRIVATE_KEY`      | yes      | Private key of the [GitHub App](#github-app), in PEM and then in base64, in one line                     |
-| `METRICS_TOKEN`               | no       | Turns on the [metrics](#metrics); reading them needs it                                                  |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | no       | Turns on the [traces](#traces) and says where they go                                                    |
-| `PORT`                        | no       | Listening port, `3000` by default                                                                        |
-| `RATE_LIMIT`                  | no       | [Requests per minute](#rate-limit) that each client can send, `100` by default                           |
-| `TRUST_PROXY`                 | no       | [Proxies](#behind-a-proxy) that say the address of the client, none by default                           |
+| Variable                      | Required | Meaning                                                                                  |
+| ----------------------------- | -------- | ---------------------------------------------------------------------------------------- |
+| `AUTH_CLIENT_ID`              | yes      | Client id of the [GitHub App](#github-app)                                               |
+| `AUTH_CLIENT_SECRET`          | yes      | A client secret of the [GitHub App](#github-app). It also signs the access tokens        |
+| `AUTH_OWNER_ID`               | yes      | Numeric id of the only GitHub account that can [sign in](#authentication)                |
+| `AUTH_REDIRECT_URI`           | yes      | The `/auth/callback` of the web app. Its origin is the only one that can use the session |
+| `DATABASE_URL`                | yes      | `postgres://` or `postgresql://` URL                                                     |
+| `GITHUB_API_URL`              | no       | URL of the API of GitHub, `https://api.github.com` by default. Only the tests set it     |
+| `GITHUB_APP_ID`               | yes      | Id of the [GitHub App](#github-app)                                                      |
+| `GITHUB_APP_PRIVATE_KEY`      | yes      | Private key of the [GitHub App](#github-app), in PEM and then in base64, in one line     |
+| `GITHUB_URL`                  | no       | URL of the pages of GitHub, `https://github.com` by default. Only the tests set it       |
+| `METRICS_TOKEN`               | no       | Turns on the [metrics](#metrics); reading them needs it                                  |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | no       | Turns on the [traces](#traces) and says where they go                                    |
+| `PORT`                        | no       | Listening port, `3000` by default                                                        |
+| `RATE_LIMIT`                  | no       | [Requests per minute](#rate-limit) that each client can send, `100` by default           |
+| `TRUST_PROXY`                 | no       | [Proxies](#behind-a-proxy) that say the address of the client, none by default           |
 
-The migrations need only `DATABASE_URL`. The provider does not have to be running
-when the app starts.
+The migrations need only `DATABASE_URL`. The app does not call GitHub when it
+starts.
 
-Docker Compose starts a local PostgreSQL with throwaway credentials and a local
-[provider](#local-provider). All are reachable only
-from this machine. To deploy the app,
+Docker Compose starts a local PostgreSQL with throwaway credentials, reachable
+only from this machine. To deploy the app,
 see [`infra/`](../../infra/README.md).
 
 PostgreSQL cancels any statement of the app that runs for over 30 seconds.
@@ -79,8 +78,8 @@ pnpm --filter @repo/api test:e2e     # the real app against its services
 `test:e2e` builds the app first and needs the migrations applied. It uses the compose services when
 the variables of the services are unset, and leaves the rows it creates there.
 
-It needs no identity provider: `test/fake-provider.ts` starts one and signs the tokens.
-Nor GitHub: `test/fake-github.ts` starts one, with a key made for the run.
+It needs no GitHub: `test/fake-github.ts` starts one, which also signs people in,
+with a key made for the run.
 
 ## GitHub App
 
@@ -88,6 +87,19 @@ The API reads GitHub as a [GitHub App](https://docs.github.com/en/apps), through
 its REST API. What it can see comes from the permissions of the App, which are
 set in GitHub, and from the repositories of its installation. The App is private,
 so it has one installation at most.
+
+The App is also how the owner [signs in](#authentication). In its settings:
+
+1. Add the value of `AUTH_REDIRECT_URI` as a **Callback URL**, such as
+   `http://localhost:5173/auth/callback`.
+2. Copy the **Client ID** to `AUTH_CLIENT_ID`. It is not the App ID.
+3. **Generate a new client secret** and copy it to `AUTH_CLIENT_SECRET`.
+
+`AUTH_OWNER_ID` is the id of your account, not its name:
+
+```sh
+gh api user --jq .id
+```
 
 Download a private key of the App and write it in base64, in one line:
 
@@ -106,7 +118,8 @@ export GITHUB_APP_ID=1
 export GITHUB_APP_PRIVATE_KEY=$(openssl genrsa 2048 | base64 | tr -d '\n')
 ```
 
-Everything works but the repositories, which answer `GITHUB_APP_NOT_CONNECTED`.
+The repositories then answer `GITHUB_APP_NOT_CONNECTED`. Signing in still needs
+the client id and secret of a real App.
 
 ## OpenAPI document
 
@@ -319,74 +332,35 @@ tool, even with a single message in it.
 
 ## Authentication
 
-The app stores no users or passwords. Users sign in at an
-[OpenID Connect](https://openid.net/developers/how-connect-works/) provider, and
-each request carries its access token in `Authorization: Bearer <token>`. The
-token has to be a JWT:
+Atalaya has one user: its owner. He signs in with the OAuth of the
+[GitHub App](#github-app), and the API lets in only the account whose numeric id
+is `AUTH_OWNER_ID`. Any other gets 403 (`ACCOUNT_NOT_ALLOWED`). The token that
+GitHub gives is read once and not stored.
 
-- signed with a key that the provider publishes in its `jwks_uri`,
-- with `iss` equal to `AUTH_ISSUER` and `AUTH_AUDIENCE` in `aud`,
-- with `sub`, which is the `userId`, and `exp`,
-- with a `kid` if the provider publishes several keys.
+The API then gives its own:
 
-The app finds the rest in the discovery document of the issuer.
+- An **access token**, a JWT of 5 minutes that each request carries in
+  `Authorization: Bearer <token>`. It is signed with a secret derived from
+  `AUTH_CLIENT_SECRET`, so rotating that secret ends the access tokens.
+- A **refresh token**, in a cookie, which opens a session of 30 days since its
+  last use. The database has only its hash.
 
-| Answer | When                                                                              |
-| ------ | --------------------------------------------------------------------------------- |
-| 401    | No token, or one that is not valid                                                |
-| 403    | A valid token without the permission of the operation                             |
-| 503    | The provider does not answer (`PROVIDER_UNAVAILABLE`): the user may well be valid |
+| Answer | When                                   |
+| ------ | -------------------------------------- |
+| 401    | No token, or one that is not valid     |
+| 403    | Without the permission of an operation |
 
-Over MCP, a missing permission is a failed call of the tool.
+Checking a token does not call GitHub. Changing `AUTH_OWNER_ID` ends the access
+tokens and the sessions of the former owner. Over MCP, a missing permission is a
+failed call of the tool.
 
-The app checks the keys of the provider every 10 minutes. If the provider does not
-answer, it keeps the ones that it has, so the tokens that people already have still
-work, but not in a replica that has just started. Nor does signing in or renewing. It waits 5
-seconds at most. The keys have to be on https, as the issuer. With a key that it does
-not know, it asks again at most every 30 seconds: a token signed with a new key
-can get 401 for that long.
-
-### Local provider
-
-[`docker-compose.yml`](docker-compose.yml) runs
-[`mock-oauth2-server`](https://github.com/navikt/mock-oauth2-server) on
-`http://localhost:8090/default`, for development and the [tests in a browser](../e2e/README.md). **It lets anyone sign in as anyone.**
-
-In its sign in page, type any user, which becomes `sub`. In the
-claims field you can add others as JSON, such as `{ "tenant_id": "acme" }`. It
-cannot change the ones of the compose file.
-
-To call the API without the web app, ask it for a token:
-
-```sh
-curl -s http://localhost:8090/default/token -d grant_type=password \
-  -d username=me -d password=any -d scope=openid -d client_id=me -d client_secret=any
-```
-
-It keeps its refresh tokens in memory, so restarting it signs everyone out.
-
-### Claims
-
-The permissions come from the claim `AUTH_PERMISSIONS_CLAIM`, as a list or as a
-text separated by spaces. The tenant comes from `AUTH_TENANT_CLAIM`, a text, and
-is `null` without it. A claim name is looked up as it is, so it can have dots
-(`https://app.example/roles`), and else as a path (`realm_access.roles`).
-
-| Provider           | Permissions claim                   | Tenant claim     | Also needed                                                 |
-| ------------------ | ----------------------------------- | ---------------- | ----------------------------------------------------------- |
-| Auth0              | `scope`, or `permissions` with RBAC | `org_id`         | `AUTH_ISSUER` ends in `/`; the API allows offline access    |
-| Keycloak           | `scope`, or `realm_access.roles`    | one that you map | A mapper that adds `AUTH_AUDIENCE` to `aud`                 |
-| Microsoft Entra ID | `scp`, or `roles`                   | `tid`            | The v2.0 issuer and tokens; your API scopes in `AUTH_SCOPE` |
-
-Check the names in a token of your provider: they depend on how you set it up.
-
-Give the API an audience of its own, different from the id of any client, such as `AUTH_CLIENT_ID`. If they are
-equal, the API also accepts the ID tokens of the client. The local provider does it:
-its ID tokens have both audiences.
+To call the API without the web app, sign in to it and copy the `accessToken`
+that `POST /v1/auth/refresh` answers, in the network tools of the browser.
 
 ### Permissions
 
-Each context declares its own permissions in `application/constants/`.
+Each context declares its own permissions in `application/constants/`. The owner
+has all of them.
 
 ### Protect a new endpoint
 
@@ -404,12 +378,14 @@ create() {}
 export class OrderCreateTool {}
 ```
 
-An MCP tool with no permission is open to any user with a token.
+An MCP tool with no permission is open to anyone with a token.
 
-`@Public()` lets in anyone. In a REST controller, add also `@ApiBearerAuth()` and the errors 401, 403 and 503 to `@ApiProblems`, for the [OpenAPI document](#openapi-document).
+`@Public()` lets in anyone. In a REST controller that is not public, add also
+`@ApiBearerAuth()` and the errors 401 and 403 to `@ApiProblems`, for the
+[OpenAPI document](#openapi-document).
 
 Handlers of commands, queries and events read who calls from the execution
-context:
+context. `userId` is the id of the GitHub account, and `tenantId` is `null`:
 
 ```ts
 import { currentExecutionContext } from "@jsisques/ddd-kit/application";
@@ -419,26 +395,31 @@ const { userId, tenantId } = currentExecutionContext()!;
 
 ### Session endpoints
 
-The web app signs in through the api, which is the client of the provider and
-keeps the refresh token in a cookie that JavaScript cannot read. They are public,
-REST only, and only `POST`:
+The web app signs in through the API, which keeps the refresh token in a cookie
+that JavaScript cannot read. They are public, REST only, and only `POST`:
 
 | Endpoint                      | Body              | Answer                                                          |
 | ----------------------------- | ----------------- | --------------------------------------------------------------- |
 | `POST /v1/auth/authorization` |                   | `{ url }`: where to send the user                               |
 | `POST /v1/auth/sign-in`       | `{ code, state }` | `{ accessToken }`, and the refresh cookie                       |
 | `POST /v1/auth/refresh`       |                   | `{ accessToken }`. 401 ends the session, and deletes its cookie |
-| `POST /v1/auth/sign-out`      |                   | 204: revokes the refresh token, if it can, and deletes it       |
+| `POST /v1/auth/sign-out`      |                   | 204: ends the session and deletes its cookie                    |
 
 - The `Origin` of the request has to be the one of `AUTH_REDIRECT_URI`, else 403.
 - A sign in that is not valid answers 401. It has 10 minutes to finish.
+- A sign in of another account answers 403 (`ACCOUNT_NOT_ALLOWED`) and opens no
+  session.
+- A sign in answers 503 (`PROVIDER_UNAVAILABLE`) when GitHub fails, takes over 5
+  seconds or rejects the client id or secret. Refresh and sign out do not call
+  GitHub.
 - The cookies are `HttpOnly`, `SameSite=Strict` and `Secure` (unless the web app
   is on http), with `Path=/api/v1/auth`: the path that the browser sees, through
-  the `/api` of the web app. The refresh one ends with the browser session.
-- Register `AUTH_REDIRECT_URI` in the provider, and let its client use the
-  authorization code with PKCE, and refresh tokens.
-- **Signing out does not close the session that the browser has in the
-  provider**: the next sign in may not ask for a password.
+  the `/api` of the web app. The refresh one lasts 30 days, and each refresh
+  renews it.
+- Signing out ends the session at once, but its access token works until it
+  expires, 5 minutes at most.
+- **Signing out does not sign the browser out of GitHub.** The next sign in asks
+  which account to use.
 
 ## Logs
 
@@ -698,8 +679,7 @@ the steps below.
    The table comes from the name of the entity, which is the one of its file:
    `order-line.entity.ts`, `OrderLineEntity`, table `order_line`. Do not write
    `tableName`.
-   Give its operations their [permissions](#protect-a-new-endpoint), and add them
-   to the provider.
+   Give its operations their [permissions](#protect-a-new-endpoint).
 3. Add the module to `CONTEXT_MODULES`, in `src/contexts/contexts.module.ts`. If you
    want [example data](#example-data), add its `<name>.seed.ts`.
 4. Run `pnpm --filter @repo/api db:migration:create`, read what it generates and

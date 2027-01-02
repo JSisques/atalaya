@@ -161,6 +161,29 @@ describe("apiTemplates", () => {
     }
   });
 
+  // Authentication never answers 503, and no context calls another service.
+  it("documents no 503 in the controllers", () => {
+    for (const { model, files } of generated) {
+      for (const { path, content } of files) {
+        if (!path.endsWith(".controller.ts")) continue;
+        assert.doesNotMatch(content, /\b503\b/, label(model));
+      }
+    }
+  });
+
+  it("signs the tokens of the specs with the access token of the tests", () => {
+    for (const { model, files } of generated) {
+      for (const { content } of files) {
+        if (!/\baccessToken\(/.test(content)) continue;
+        assert.match(
+          content,
+          /import \{ accessToken \} from "\.\/access-token";/,
+          label(model),
+        );
+      }
+    }
+  });
+
   it("edits the router only with tRPC", () => {
     for (const { model, edits } of generated) {
       assert.equal(

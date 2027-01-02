@@ -118,12 +118,9 @@ k rollout status statefulset/postgres
 k rollout status deployment/redis
 deploy
 
-check "The api is ready, and takes the tokens of the provider"
-k port-forward deployment/api 3000 8090 >/dev/null &
+check "The api is ready"
+k port-forward deployment/api 3000 >/dev/null &
 eventually curl -fsS http://localhost:3000/health/ready
-token=$(curl -fsS http://localhost:8090/default/token -d grant_type=password \
-  -d username=me -d password=any -d scope=openid -d client_id=me -d client_secret=any |
-  tr -d '\n' | sed -E 's/.*"access_token" *: *"([^"]+)".*/\1/')
 k port-forward service/web 8080 >/dev/null &
 eventually curl -fsS http://localhost:8080/api/health/ready
 
@@ -169,7 +166,7 @@ check "An update loses no request"
 eventually two_api_pods
 # From inside the cluster, through the services, and with new and kept connections.
 # Not to /health/ready, which answers 503 on purpose while the api stops.
-sed "s/THE_TOKEN/$token/" <<'YAML' | k apply -f -
+k apply -f - <<'YAML'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -201,9 +198,8 @@ spec:
           const urls = gateways.map((gateway) => gateway + path);
           let sent = 0, lost = 0, stopping = false;
           process.on("SIGTERM", () => (stopping = true));
-          const headers = { authorization: "Bearer THE_TOKEN" };
           const get = (url, agent) => new Promise((resolve, reject) => {
-            http.get(url, { agent, headers, timeout: 10_000 }, (answer) => {
+            http.get(url, { agent, timeout: 10_000 }, (answer) => {
               answer.resume().on("end", () => answer.statusCode === 200
                 ? resolve() : reject(new Error(`status ${answer.statusCode}`)));
               answer.on("error", reject);

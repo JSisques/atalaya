@@ -9,13 +9,11 @@ import {
   contextsModuleEdit,
   i18nEdit,
   notFoundEdits,
-  scopeEdits,
 } from "./edits.ts";
 import { write } from "./writer.ts";
 
 const billing = contextsModuleEdit({ kebab: "billing", pascal: "Billing" });
 const router = appRouterEdit("invoices", "InvoiceRouter", "./contexts/x");
-const [compose, kubernetes, fake] = scopeEdits(["a.read"], ["a.write"]);
 
 describe("contextsModuleEdit", () => {
   it("adds the module after the others", () => {
@@ -90,39 +88,6 @@ export const APP_ROUTER = {
 };
 `,
     );
-  });
-});
-
-describe("scopeEdits", () => {
-  it("gives the reader only the read permission", () => {
-    assert.equal(
-      compose!.apply(
-        `{ "match": "reader", "claims": { "scope": "n.read" } }
-{ "match": "*", "claims": { "scope": "n.read n.write" } }`,
-      ),
-      `{ "match": "reader", "claims": { "scope": "n.read a.read" } }
-{ "match": "*", "claims": { "scope": "n.read n.write a.read a.write" } }`,
-    );
-    assert.equal(
-      fake!.apply('const DEFAULT_CLAIMS = {\n  scope: "n.read",\n};'),
-      'const DEFAULT_CLAIMS = {\n  scope: "n.read a.read a.write",\n};',
-    );
-  });
-
-  it("works with empty lists of permissions", () => {
-    assert.equal(
-      kubernetes!.apply('{ "match": "*", "claims": { "scope": "" } }'),
-      '{ "match": "*", "claims": { "scope": "a.read a.write" } }',
-    );
-    assert.equal(
-      fake!.apply('const DEFAULT_CLAIMS = { scope: "" };'),
-      'const DEFAULT_CLAIMS = { scope: "a.read a.write" };',
-    );
-  });
-
-  it("aborts without a scope", () => {
-    assert.throws(() => compose!.apply("services: {}"), /Cannot edit/);
-    assert.throws(() => fake!.apply("export {};"), /Cannot edit/);
   });
 });
 

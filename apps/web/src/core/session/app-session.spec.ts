@@ -35,16 +35,32 @@ function setup(
     (path: string, options?: { body?: unknown }) => Promise<unknown>
   >(async (path) => answers[path]?.());
   const log = vi.fn();
+  const listeners: ((event: { persisted: boolean }) => void)[] = [];
   const session = createAppSession({
     queryClient: createQueryClient(),
     http: { post } as unknown as IHttpClient,
-    browser,
+    browser: {
+      ...browser,
+      addEventListener: (_type, listener) => void listeners.push(listener),
+    },
     logger: { log },
   });
   const paths = () => post.mock.calls.map(([path]) => path);
   const status = () => session.store.getState().status;
-  const failure = () => session.failure.getState();
-  return { session, browser, storage, post, paths, status, failure, log };
+  const activity = () => session.activity.getState();
+  const showPage = (persisted: boolean) =>
+    listeners.forEach((listener) => listener({ persisted }));
+  return {
+    session,
+    browser,
+    storage,
+    post,
+    paths,
+    status,
+    activity,
+    showPage,
+    log,
+  };
 }
 
 const token = () => ({ accessToken: "token" });
@@ -64,7 +80,7 @@ describe("createAppSession", () => {
   });
 
   it("is signed out when there is no session to restore", async () => {
-    const { session, status, failure } = setup(`${ORIGIN}/`, {
+    const { session, status, activity } = setup(`${ORIGIN}/`, {
       "/v1/auth/refresh": () => {
         throw problem(401, "UNAUTHENTICATED");
       },
@@ -73,7 +89,7 @@ describe("createAppSession", () => {
     await session.start();
 
     expect(status()).toBe("signed-out");
-    expect(failure().error).toBeUndefined();
+    expect(activity().error).toBeUndefined();
   });
 
   it("keeps the error of a restoration that fails, and tries it again", async () => {
@@ -84,20 +100,20 @@ describe("createAppSession", () => {
         throw error;
       })
       .mockImplementation(token);
-    const { session, status, failure, log } = setup(`${ORIGIN}/`, {
+    const { session, status, activity, log } = setup(`${ORIGIN}/`, {
       "/v1/auth/refresh": refresh,
     });
 
     await session.start();
-    expect(failure().error).toBe(error);
+    expect(activity().error).toBe(error);
     expect(log.mock.calls).toEqual([["warn", "The session failed", { error }]]);
 
-    failure().retry!();
+    activity().retry!();
     await vi.waitFor(() => expect(status()).toBe("signed-in"));
-    expect(failure().error).toBeUndefined();
+    expect(activity().error).toBeUndefined();
   });
 
-  it("sends the user to the provider, and remembers where they were", async () => {
+  it("sends the user to GitHub, and remembers where they were", async () => {
     const { session, browser, storage } = setup(`${ORIGIN}/?page=2`, {
       "/v1/auth/authorization": () => ({ url: "https://idp.example/login" }),
     });
@@ -156,34 +172,144 @@ describe("createAppSession", () => {
   });
 
   it.each([
-    ["the provider refuses", "?error=access_denied&state=s", "SIGN_IN_FAILED"],
+    ["the user cancels", "?error=access_denied&state=s", "SIGN_IN_FAILED"],
     ["the api refuses", "?code=used&state=s", "UNAUTHENTICATED"],
+    ["the account is another", "?code=c&state=s", "ACCOUNT_NOT_ALLOWED"],
   ])(
-    "shows the error when %s, and signs in again",
+    "keeps the error when %s, and can sign in again",
     async (_name, query, code) => {
-      const { session, paths, failure } = setup(
+      const { session, paths, activity } = setup(
         `${ORIGIN}/auth/callback${query}`,
         {
           "/v1/auth/sign-in": () => {
-            throw problem(401, "UNAUTHENTICATED");
+            throw problem(code === "ACCOUNT_NOT_ALLOWED" ? 403 : 401, code);
           },
           "/v1/auth/authorization": () => ({ url: "https://idp.example" }),
         },
       );
 
       await session.start();
-      expect(failure().error).toMatchObject({ code });
+      expect(activity().error).toMatchObject({ code });
+      expect(activity().signingIn).toBeFalsy();
+      // The sign in screen has its own buttons.
+      expect(activity().retry).toBeUndefined();
 
-      failure().retry!();
-      await vi.waitFor(() =>
-        expect(paths().at(-1)).toBe("/v1/auth/authorization"),
-      );
+      await session.signIn();
+      expect(paths().at(-1)).toBe("/v1/auth/authorization");
+      expect(activity().error).toBeUndefined();
     },
   );
 
+  it("is signing in while it finishes the callback", async () => {
+    const { session, activity } = setup(
+      `${ORIGIN}/auth/callback?code=c&state=s`,
+      { "/v1/auth/sign-in": token },
+    );
+
+    const started = session.start();
+    expect(activity().signingIn).toBe(true);
+    await started;
+
+    expect(activity().signingIn).toBeFalsy();
+  });
+
+  it("is signing in until the browser comes back to the page", async () => {
+    const { session, activity, showPage } = setup(`${ORIGIN}/`, {
+      "/v1/auth/authorization": () => ({ url: "https://idp.example" }),
+    });
+
+    await session.signIn();
+    expect(activity().signingIn).toBe(true);
+    // The first load of a page, not the one that the browser kept.
+    showPage(false);
+    expect(activity().signingIn).toBe(true);
+    showPage(true);
+    expect(activity().signingIn).toBeFalsy();
+  });
+
+  it("stops signing in when the api does not start it", async () => {
+    const error = problem(500, "INTERNAL_ERROR");
+    const { session, activity } = setup(`${ORIGIN}/`, {
+      "/v1/auth/authorization": () => {
+        throw error;
+      },
+    });
+
+    await session.signIn();
+
+    expect(activity()).toEqual({ error });
+  });
+
+  /** A tab with an open session, whose next refresh does `next`. */
+  async function openSession(next: () => unknown) {
+    const refresh = vi.fn().mockImplementationOnce(token);
+    refresh.mockImplementation(next);
+    const tab = setup(`${ORIGIN}/`, {
+      "/v1/auth/refresh": refresh,
+      "/v1/auth/authorization": () => ({ url: "https://idp.example" }),
+    });
+    await tab.session.start();
+    return tab;
+  }
+
+  const rejected = () => {
+    throw problem(401, "UNAUTHENTICATED");
+  };
+
+  it("says that the session ended when the server rejects the refresh", async () => {
+    const { session, status, activity } = await openSession(rejected);
+
+    await expect(session.refresh()).resolves.toBe(false);
+
+    expect(status()).toBe("signed-out");
+    expect(activity().ended).toBe(true);
+
+    await session.signIn();
+    expect(activity().ended).toBeFalsy();
+  });
+
+  it("does not say that it ended when the server fails", async () => {
+    const { session, status, activity } = await openSession(() => {
+      throw problem(503, "PROVIDER_UNAVAILABLE");
+    });
+
+    await expect(session.refresh()).rejects.toThrow();
+
+    expect(status()).toBe("signed-in");
+    expect(activity().ended).toBeFalsy();
+  });
+
+  it("does not say that it ended after the user signs out", async () => {
+    let reject = () => {};
+    const { session, activity, paths } = await openSession(
+      () =>
+        new Promise((_resolve, fail) => {
+          reject = () => fail(problem(401, "UNAUTHENTICATED"));
+        }),
+    );
+
+    const refreshed = session.refresh();
+    await vi.waitFor(() => expect(paths()).toHaveLength(2));
+    const signedOut = session.signOut();
+    reject();
+    await Promise.all([refreshed, signedOut]);
+
+    expect(activity().ended).toBeFalsy();
+  });
+
+  it("does not say that it ended on a visit without a session", async () => {
+    const { session, activity } = setup(`${ORIGIN}/`, {
+      "/v1/auth/refresh": rejected,
+    });
+
+    await session.start();
+
+    expect(activity().ended).toBeFalsy();
+  });
+
   it("signs out, also when the server fails, which it says", async () => {
     const error = problem(500, "INTERNAL_ERROR");
-    const { session, paths, status, failure } = setup(`${ORIGIN}/`, {
+    const { session, paths, status, activity } = setup(`${ORIGIN}/`, {
       "/v1/auth/refresh": token,
       "/v1/auth/sign-out": () => {
         throw error;
@@ -195,6 +321,7 @@ describe("createAppSession", () => {
 
     expect(paths().at(-1)).toBe("/v1/auth/sign-out");
     expect(status()).toBe("signed-out");
-    expect(failure().error).toBe(error);
+    expect(activity().error).toBe(error);
+    expect(activity().retry).toBeDefined();
   });
 });

@@ -5,8 +5,8 @@ import {
   Inject,
   Injectable,
 } from "@nestjs/common";
-import type { ISessionConfig } from "@/core/config/session-config";
-import { SESSION_CONFIG_TOKEN } from "@/core/config/session-config-token.constants";
+import { AUTH_CONFIG_TOKEN } from "@/core/config/auth-config-token.constants";
+import type { IAuthConfig } from "@/core/config/auth-config";
 
 /**
  * Lets in only the pages of the web app, so no other site can use the cookies of
@@ -16,7 +16,7 @@ import { SESSION_CONFIG_TOKEN } from "@/core/config/session-config-token.constan
 export class WebOriginGuard implements CanActivate {
   private readonly origin: string;
 
-  constructor(@Inject(SESSION_CONFIG_TOKEN) config: ISessionConfig) {
+  constructor(@Inject(AUTH_CONFIG_TOKEN) config: IAuthConfig) {
     this.origin = new URL(config.redirectUri).origin;
   }
 

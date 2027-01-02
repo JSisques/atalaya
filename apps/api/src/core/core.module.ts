@@ -14,7 +14,7 @@ import { RateLimitModule } from "@jsisques/nestjs-kit/rate-limit";
 import { TracingModule } from "@jsisques/nestjs-kit/tracing";
 import { Module } from "@nestjs/common";
 import { AuthenticationModule } from "./auth/authentication.module";
-import { JwtAuthenticator } from "./auth/jwt-authenticator";
+import { OwnerAuthenticator } from "./auth/owner-authenticator";
 import { ClockModule } from "./clock/clock.module";
 import { ConfigModule } from "./config/config.module";
 import { resolveMetricsToken } from "./config/metrics-token";
@@ -45,9 +45,9 @@ const CORE_MODULES = [
   }),
   HttpErrorsModule.forRoot(),
   AuthenticationModule,
-  // Every route, resolver and procedure asks for a token, unless it is public.
+  // Every route, resolver and procedure asks for a session, unless it is public.
   AuthModule.forRoot({
-    credentials: { api: { authenticator: JwtAuthenticator } },
+    credentials: { api: { authenticator: OwnerAuthenticator } },
   }),
   HealthModule.forRoot(),
   ...(metricsToken ? [MetricsModule.forRoot({ token: metricsToken })] : []),

@@ -1,8 +1,4 @@
-import {
-  appRouterEdit,
-  contextsModuleEdit,
-  scopeEdits,
-} from "../../output/edits.ts";
+import { appRouterEdit, contextsModuleEdit } from "../../output/edits.ts";
 import { importAll, type IBody } from "../../output/imports.ts";
 import type { IGeneration, IModel } from "../../model/model.ts";
 import { applicationTemplates } from "./application.ts";
@@ -32,7 +28,6 @@ export function apiTemplates(model: IModel): IGeneration {
     ...e2eTemplates(context),
   ];
   const { entity, plural } = model;
-  const permission = (name: string) => `${plural.kebab}.${name}`;
   const router = `${entity.pascal}Router`;
   return {
     files: importAll(bodies, API_SYMBOLS, { graphql: GRAPHQL_SYMBOLS }),
@@ -47,10 +42,6 @@ export function apiTemplates(model: IModel): IGeneration {
             ),
           ]
         : []),
-      ...scopeEdits(
-        context.has("search") ? [permission("read")] : [],
-        context.commands ? [permission("write")] : [],
-      ),
     ],
   };
 }

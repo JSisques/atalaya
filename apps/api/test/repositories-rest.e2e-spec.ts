@@ -1,8 +1,18 @@
 // Needs the migrations applied.
 // Its repositories have ids that no one else writes. Nothing else is read.
+import type { IAuthorizer } from "@jsisques/ddd-kit/transport";
+import { AUTHORIZER } from "@jsisques/nestjs-kit/auth";
 import { MikroORM } from "@mikro-orm/core";
 import type { INestApplication } from "@nestjs/common";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { TrackedRepositoryEntity } from "../src/contexts/repositories/infrastructure/persistence/mikro-orm/entities/tracked-repository/tracked-repository.entity";
 import { fakeRepository, testGithub } from "./fake-github";
 import { signedIn, startApp } from "./start-app";
@@ -192,16 +202,25 @@ describe("Repositories over REST (e2e)", () => {
   );
 
   it("asks for the permission of each operation", async () => {
-    const reader = await signedIn(app, { scope: "repositories.read" });
-    const nobody = await signedIn(app, { scope: "" });
+    // The owner has them all, so the authorizer is made to say what each has.
+    const can = vi.spyOn(app.get<IAuthorizer>(AUTHORIZER), "can");
+    const grant = (...permissions: string[]) =>
+      can.mockImplementation(async (_userId, _tenantId, permission) =>
+        permissions.includes(permission),
+      );
 
-    await reader.get("/v1/repositories").expect(200);
-    await nobody.get("/v1/repositories").expect(403);
-    await reader.put(url(id)).expect(403);
+    grant("repositories.read");
+    await http().get("/v1/repositories").expect(200);
+    await http().put(url(id)).expect(403);
     await expect(stored(id)).resolves.toBeNull();
+    grant();
+    await http().get("/v1/repositories").expect(403);
+    grant("repositories.write");
     await http().put(url(id)).expect(204);
-    await reader.delete(url(id)).expect(403);
+    grant("repositories.read");
+    await http().delete(url(id)).expect(403);
     await expect(stored(id)).resolves.toMatchObject({ active: true });
+    can.mockRestore();
   });
 
   it.each([

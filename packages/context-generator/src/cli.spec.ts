@@ -56,10 +56,6 @@ describe("runCli", () => {
       files["apps/api/src/contexts/contexts.module.ts"]!,
       /BillingModule,/,
     );
-    assert.match(
-      files["apps/api/test/fake-provider.ts"]!,
-      /invoices\.read invoices\.write/,
-    );
     const web = ([path]: [string, string]) => path.startsWith("apps/web/");
     assert.deepEqual(
       Object.entries(files).filter(web),
@@ -67,6 +63,8 @@ describe("runCli", () => {
     );
     assert.deepEqual(scripts, ["openapi"]);
     assert.match(logged.join("\n"), /db:migration:create/);
+    // The owner has every permission: there is nothing to give.
+    assert.doesNotMatch(logged.join("\n"), /provider|permission/i);
     rmSync(root, { recursive: true });
   });
 
