@@ -35,7 +35,7 @@ test("shows the board of a project, and keeps its filter", async ({ page }) => {
   );
   await page.goto("/");
   await signIn(page);
-  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("searchbox").fill("e2e-board");
   const row = page.getByRole("row", { name: "e2e-board" });
   // Another run can have left it active.
