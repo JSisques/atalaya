@@ -11,7 +11,7 @@ deploy.sh           runs the migrations of an overlay and then updates its apps
 ```
 
 The services that the apps use, such as PostgreSQL, are outside the cluster, or
-already in it: only the local overlay runs them. Their backups and HTTPS are yours too.
+already in it: only the local overlay runs them. Their backups and HTTPS are yours too: `compose.backup.yml` [makes the backups](../compose/README.md#back-up-another-postgresql), next to PostgreSQL.
 
 Run every command of this page from this folder. They use the current context of
 `kubectl`: check it with `kubectl config current-context`.
@@ -213,13 +213,20 @@ Set the earlier version in `newTag` and run `./deploy.sh` with your overlay.
 
 **It does not undo the migrations**: the earlier version runs on the database of the
 newer one. First read the migrations in between. If the earlier version cannot work with
-them, restore the backup, which loses what was written after it. Stop first what uses
-the database; the deployment starts it again:
+them, [restore the backup](#restore-a-backup) before you run it.
+
+## Restore a backup
+
+It loses what was written after the backup. Stop first what uses the database:
 
 ```sh
 kubectl -n atalaya scale deployment api --replicas=0
 kubectl -n atalaya scale deployment worker --replicas=0
 ```
+
+Then [restore it](../compose/README.md#restore-a-backup) in the server that makes the
+backups, and run `./deploy.sh` with your overlay: it applies the migrations that are
+newer than the backup, and starts the apps again.
 
 ## Remove everything
 

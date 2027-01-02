@@ -4,6 +4,7 @@
 #   backup schedule   makes them every BACKUP_INTERVAL_HOURS, forever
 #   backup now        makes one and copies it outside
 #   backup copy       copies outside the ones that are not there yet
+#   backup outside    lists the copies outside, or prints the one with that name
 #   backup check      fails if there is no recent backup, or something failed
 set -euo pipefail
 shopt -s nullglob
@@ -62,14 +63,28 @@ dump() {
   fi
 }
 
+# Gives rclone what the remote `outside` needs.
+open_outside() {
+  if [ -z "$BACKUP_S3_BUCKET" ]; then
+    echo "There are no copies outside: BACKUP_S3_BUCKET is empty" >&2
+    return 1
+  elif [ -z "$BACKUP_ENCRYPTION_PASSWORD" ]; then
+    echo "The copies outside need BACKUP_ENCRYPTION_PASSWORD" >&2
+    return 1
+  fi
+  # With the last slash, an error of the connection is reported as what it is.
+  export RCLONE_CONFIG_OUTSIDE_REMOTE="s3:$BACKUP_S3_BUCKET/"
+  RCLONE_CONFIG_OUTSIDE_PASSWORD=$(rclone obscure - <<<"$BACKUP_ENCRYPTION_PASSWORD")
+  export RCLONE_CONFIG_OUTSIDE_PASSWORD
+}
+
 copy() {
   [ -n "$BACKUP_S3_BUCKET" ] || return 0
   # A copy never changes: a damaged file here must not replace a good one there.
-  # With the last slash, an error of the connection is reported as what it is.
   # The limits are for a server that does not answer: `schedule` tries again.
-  if ! rclone copy --retries 1 --low-level-retries 3 --timeout 1m \
+  if ! open_outside || ! rclone copy --retries 1 --low-level-retries 3 --timeout 1m \
     --ignore-existing --include 'atalaya-[0-9]*.dump' \
-    /backups "s3:$BACKUP_S3_BUCKET/"; then
+    /backups outside:; then
     touch "$copy_failed"
     echo "The copy outside the server failed" >&2
     return 1
@@ -108,6 +123,20 @@ case ${1-} in
     lock
     copy
     ;;
+  outside)
+    open_outside
+    if [ -n "${2-}" ]; then
+      # For rclone, printing one that does not exist is not an error.
+      copies=$(rclone lsf outside:)
+      if ! grep -qxF -- "$2" <<<"$copies"; then
+        echo "There is no copy outside with the name $2" >&2
+        exit 1
+      fi
+      rclone cat "outside:$2"
+    else
+      rclone lsl outside:
+    fi
+    ;;
   check)
     if [ -e "$dump_failed" ]; then
       echo "The last backup failed"
@@ -122,7 +151,7 @@ case ${1-} in
     fi
     ;;
   *)
-    echo "Usage: backup schedule|now|copy|check" >&2
+    echo "Usage: backup schedule|now|copy|outside [file]|check" >&2
     exit 1
     ;;
 esac
