@@ -96,6 +96,47 @@ export interface BoardIssueDetailRestResponseDto {
   commentCount: number;
 }
 
+export interface ProjectReleaseRestResponseDto {
+  tag: string;
+  name: string | null;
+  prerelease: boolean;
+  /** @format uri */
+  url: string;
+  /** @format date-time */
+  publishedAt: string;
+}
+
+export interface ProjectTagRestResponseDto {
+  name: string;
+  /** @format uri */
+  url: string;
+  /** @format date-time */
+  taggedAt: string;
+}
+
+export interface ProjectRestResponseDto {
+  id: string;
+  name: string;
+  /** @format uri */
+  url: string;
+  /** The newest full release; else the newest prerelease; else the newest tag */
+  currentVersion: {
+    tag: string;
+    /** @format uri */
+    url: string;
+    /** @format date-time */
+    date: string;
+  } | null;
+  /** Newest first */
+  releases: ProjectReleaseRestResponseDto[];
+  /** Newest first */
+  tags: ProjectTagRestResponseDto[];
+}
+
+export interface ProjectListRestResponseDto {
+  items: ProjectRestResponseDto[];
+}
+
 export interface RequestIssue {
   detail: string;
   /** Where it is in the body */

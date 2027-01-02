@@ -85,19 +85,21 @@ describe("RootLayout", () => {
     expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
   });
 
-  it("links to the board, before the settings", () => {
+  it("links to the board and the projects, before the settings", () => {
     render(
       <TestProviders url="/">
         <RootLayout />
       </TestProviders>,
     );
 
-    const [board, settings] = within(
+    const [board, projects, settings] = within(
       screen.getByRole("navigation", { name: "Main" }),
     ).getAllByRole("link");
     expect(board!.textContent).toBe("Board");
     expect(board!.getAttribute("href")).toBe("/");
     expect(board!.getAttribute("aria-current")).toBe("page");
+    expect(projects!.textContent).toBe("Projects");
+    expect(projects!.getAttribute("href")).toBe("/projects");
     expect(settings!.textContent).toBe("Settings");
     expect(settings!.getAttribute("aria-current")).toBeNull();
   });

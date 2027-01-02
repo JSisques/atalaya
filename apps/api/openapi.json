@@ -1421,6 +1421,82 @@
           "BoardIssue"
         ]
       }
+    },
+    "/v1/projects": {
+      "get": {
+        "operationId": "ProjectController_find_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectListRestResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Project"
+        ]
+      }
     }
   },
   "info": {
@@ -1723,6 +1799,131 @@
           "author",
           "comments",
           "commentCount"
+        ]
+      },
+      "ProjectReleaseRestResponseDto": {
+        "type": "object",
+        "properties": {
+          "tag": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "prerelease": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "tag",
+          "name",
+          "prerelease",
+          "url",
+          "publishedAt"
+        ]
+      },
+      "ProjectTagRestResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "taggedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "name",
+          "url",
+          "taggedAt"
+        ]
+      },
+      "ProjectRestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "currentVersion": {
+            "type": "object",
+            "nullable": true,
+            "required": [
+              "tag",
+              "url",
+              "date"
+            ],
+            "properties": {
+              "tag": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "date": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "description": "The newest full release; else the newest prerelease; else the newest tag"
+          },
+          "releases": {
+            "description": "Newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectReleaseRestResponseDto"
+            }
+          },
+          "tags": {
+            "description": "Newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectTagRestResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url",
+          "currentVersion",
+          "releases",
+          "tags"
+        ]
+      },
+      "ProjectListRestResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRestResponseDto"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "RequestIssue": {

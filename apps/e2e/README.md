@@ -40,9 +40,9 @@ To see the browser step by step, after a first run:
 pnpm --filter @repo/e2e exec playwright test --ui
 ```
 
-The worker does not run: the tests of the board store the rows that it would
-write, in its `issue` and `pull_request` tables, with `psql` in the PostgreSQL
-container.
+The worker does not run: the tests of the board and the projects store the rows
+that it would write, in its `issue`, `pull_request`, `release` and `tag` tables,
+with `psql` in the PostgreSQL container.
 
 ## When one fails
 

@@ -76,11 +76,13 @@ const commit = (oid: string) => ({
 
 /**
  * The same history for every repository, with two pages where it says. A changed
- * one has its issue 2 in progress and linked by hand to the pull request.
+ * one has its issue 2 in progress and linked by hand to the pull request, and
+ * a released one has a second release.
  */
 function answerPage(
   { repositoryId, collection, page }: IPageRequest,
   changed: boolean,
+  released: boolean,
 ) {
   const repository = { databaseId: repositoryId };
   switch (collection) {
@@ -156,25 +158,28 @@ function answerPage(
           },
         },
       };
-    case "releases":
+    case "releases": {
+      const release = (id: number, name: string, tag: string, day: number) => ({
+        databaseId: id,
+        isDraft: false,
+        isPrerelease: false,
+        name,
+        tagName: tag,
+        url: `https://github.example/acme/web/releases/tag/${tag}`,
+        publishedAt: at(day),
+        author: ana,
+      });
       return {
         releases: connection(
           [
-            {
-              databaseId: 90,
-              isDraft: false,
-              isPrerelease: false,
-              name: "First",
-              tagName: "v1.0.0",
-              url: "https://github.example/acme/web/releases/tag/v1.0.0",
-              publishedAt: at(5),
-              author: ana,
-            },
+            release(90, "First", "v1.0.0", 5),
+            ...(released ? [release(91, "Second", "v2.0.0", 7)] : []),
           ],
           0,
           1,
         ),
       };
+    }
     case "tags":
       return {
         refs: connection(
@@ -204,6 +209,8 @@ export async function startFakeGithub() {
     repositories: new Set<number>(),
     /** The ones where something changed since the first read. */
     changed: new Set<number>(),
+    /** The ones with a release that was published after the first read. */
+    released: new Set<number>(),
     /** Every request, with the token ones. */
     requests: 0,
     /** The pages that were asked for. */
@@ -246,7 +253,8 @@ export async function startFakeGithub() {
       return [failure.status, {}, failure.headers];
     }
     const changed = github.changed.has(wanted.repositoryId);
-    return [200, { data: { node: answerPage(wanted, changed) } }];
+    const released = github.released.has(wanted.repositoryId);
+    return [200, { data: { node: answerPage(wanted, changed, released) } }];
   };
 
   const answer = async (request: IncomingMessage): Promise<IAnswer> => {

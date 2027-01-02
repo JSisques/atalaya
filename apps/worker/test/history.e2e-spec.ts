@@ -16,6 +16,7 @@ import {
   vi,
 } from "vitest";
 import { RepositoryImportAdvanceCommand } from "../src/contexts/history/application/commands/repository-import-advance/repository-import-advance.command";
+import { TimelineProjectCommand } from "../src/contexts/history/application/commands/timeline-project/timeline-project.command";
 import {
   type ITimelineWriteRepository,
   TIMELINE_WRITE_REPOSITORY_TOKEN,
@@ -149,6 +150,18 @@ describe("History import (e2e)", () => {
       await sql("delete from stored_events where stream like ?", [
         streamsOf(id),
       ]);
+      // The test of a new release projects.
+      for (const table of [
+        "issue",
+        "pull_request",
+        "commit",
+        "release",
+        "tag",
+      ]) {
+        await sql(`delete from "${table}" where repository_id = ?`, [
+          String(id),
+        ]);
+      }
     }
     await sql("delete from repository_import where external_id in (?)", [
       [...own, ...others],
@@ -263,6 +276,31 @@ describe("History import (e2e)", () => {
 
     expect(asked(id)).toHaveLength(21);
     await expect(facts(id)).resolves.toEqual(synced);
+  });
+
+  it("stores and projects a release published after the first import", async () => {
+    const id = await track();
+    await importAll();
+    github.released.add(id);
+    await sql(
+      `update repository_import set completed_at = now() - interval '61 minutes'
+        where external_id = ?`,
+      [String(id)],
+    );
+
+    await importAll();
+    await app
+      .get<ICommandBus>(COMMAND_BUS)
+      .dispatch(new TimelineProjectCommand());
+
+    await expect(facts(id)).resolves.toEqual(
+      [...FACTS, "release/91 release-published"].sort(),
+    );
+    await expect(
+      sql("select tag from release where repository_id = ? order by tag", [
+        String(id),
+      ]),
+    ).resolves.toEqual([{ tag: "v1.0.0" }, { tag: "v2.0.0" }]);
   });
 
   it("ends with the same facts after GitHub fails in the middle", async () => {

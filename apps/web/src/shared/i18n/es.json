@@ -15,6 +15,7 @@
   "navigation": {
     "board": "Tablero",
     "label": "Principal",
+    "projects": "Proyectos",
     "settings": "Ajustes"
   },
   "notifications": {
