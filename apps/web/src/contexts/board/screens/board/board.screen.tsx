@@ -9,7 +9,7 @@ import {
   Select,
   Skeleton,
 } from "@jsisques/ui-kit";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ErrorMessage } from "@/shared/components/error-message/error-message.component";
@@ -17,8 +17,8 @@ import { useListUrl } from "@/shared/hooks/use-list-url/use-list-url.hook";
 import type { BoardItemRestResponseDto } from "@/core/api/api.types";
 import { BoardColumn } from "@/contexts/board/components/board-column/board-column.component";
 import { useBoard } from "@/contexts/board/hooks/use-board/use-board.hook";
-
-const COLUMNS = ["backlog", "in-progress", "in-review", "done"] as const;
+import { useBoardMove } from "@/contexts/board/hooks/use-board-move/use-board-move.hook";
+import { boardColumns } from "@/contexts/board/utils/board-columns/board-columns.util";
 
 // `pageSize` is required by the list state. The board has no pages.
 const LIST_OPTIONS = {
@@ -41,6 +41,13 @@ export function BoardScreen() {
   const [mobileColumn, setMobileColumn] =
     useState<BoardItemRestResponseDto["column"]>("in-progress");
   const searchInput = useRef<HTMLInputElement>(null);
+  const move = useBoardMove();
+  const focusedCard = useRef<string>(null);
+  const chosenColumn = useRef<HTMLInputElement>(null);
+  const focusChosenColumn = useCallback(
+    () => chosenColumn.current?.focus(),
+    [],
+  );
 
   const valueOf = (field: string) => {
     const filter = list.requestedCriteria.filters.find(
@@ -63,6 +70,13 @@ export function BoardScreen() {
     searchInput.current?.focus();
   };
 
+  const moveCard = (
+    item: BoardItemRestResponseDto,
+    column: BoardItemRestResponseDto["column"],
+  ) => {
+    if (item.column !== column) move.mutate({ item, column });
+  };
+
   const body = () => {
     if (error) {
       return <ErrorMessage error={error} onRetry={() => void refetch()} />;
@@ -74,7 +88,7 @@ export function BoardScreen() {
           aria-label={t("board.loading")}
           className="grid gap-4 md:grid-cols-4"
         >
-          {COLUMNS.map((column) => (
+          {boardColumns().map((column) => (
             <div key={column} className="flex flex-col gap-2">
               {Array.from({ length: 3 }, (_, index) => (
                 <Skeleton key={index} className="h-22" />
@@ -186,12 +200,13 @@ export function BoardScreen() {
             <fieldset className="border-b md:hidden">
               <legend className="sr-only">{t("board.column.label")}</legend>
               <div className="flex overflow-x-auto">
-                {COLUMNS.map((column) => (
+                {boardColumns().map((column) => (
                   <label
                     key={column}
                     className="flex min-h-12 flex-1 cursor-pointer flex-col items-center justify-center border-b-2 border-transparent px-1 text-sm font-medium whitespace-nowrap text-muted-foreground has-checked:border-primary has-checked:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-inset"
                   >
                     <input
+                      ref={mobileColumn === column ? chosenColumn : undefined}
                       type="radio"
                       name="board-column"
                       className="sr-only"
@@ -207,12 +222,19 @@ export function BoardScreen() {
               </div>
             </fieldset>
             <div className="flex flex-col md:min-h-0 md:flex-1 md:flex-row md:overflow-x-auto">
-              {COLUMNS.map((column) => (
+              {boardColumns().map((column) => (
                 <BoardColumn
                   key={column}
                   column={column}
                   items={inColumn(column)}
                   shownOnMobile={mobileColumn === column}
+                  onMove={moveCard}
+                  onDropCard={(id) => {
+                    const item = data.items.find((each) => each.id === id);
+                    if (item) moveCard(item, column);
+                  }}
+                  focused={focusedCard}
+                  onHiddenFocus={focusChosenColumn}
                 />
               ))}
             </div>

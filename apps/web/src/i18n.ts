@@ -38,6 +38,7 @@ void i18n
           ...kitEn,
           ...sharedEn.errors,
           ...repositoriesEn.errors,
+          ...boardEn.errors,
         },
       },
       es: {
@@ -46,6 +47,7 @@ void i18n
           ...kitEs,
           ...sharedEs.errors,
           ...repositoriesEs.errors,
+          ...boardEs.errors,
         },
       },
     },

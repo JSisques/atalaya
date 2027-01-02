@@ -1,7 +1,8 @@
 import type { BoardCloseReasonEnum } from "@/contexts/board/domain/enums/board-close-reason/board-close-reason.enum";
-import type { BoardColumnEnum } from "@/contexts/board/domain/enums/board-column/board-column.enum";
+import { BoardColumnEnum } from "@/contexts/board/domain/enums/board-column/board-column.enum";
 import type { BoardItemTypeEnum } from "@/contexts/board/domain/enums/board-item-type/board-item-type.enum";
 import type { BoardPullRequestStateEnum } from "@/contexts/board/domain/enums/board-pull-request-state/board-pull-request-state.enum";
+import type { IBoardIssue } from "@/contexts/board/domain/interfaces/board-issue/board-issue.interface";
 
 export interface IBoardItemViewModelProps {
   id: string;
@@ -37,6 +38,13 @@ export class BoardItemViewModel {
   readonly closeReason: BoardCloseReasonEnum | null;
   readonly draft: boolean;
   readonly pullRequests: IBoardItemViewModelProps["pullRequests"];
+
+  /** The column of the card of an issue: a closed one is done. */
+  static columnOfIssue(
+    issue: Pick<IBoardIssue, "closedAt" | "statusColumn">,
+  ): BoardColumnEnum {
+    return issue.closedAt ? BoardColumnEnum.DONE : issue.statusColumn;
+  }
 
   constructor(props: IBoardItemViewModelProps) {
     this.id = props.id;

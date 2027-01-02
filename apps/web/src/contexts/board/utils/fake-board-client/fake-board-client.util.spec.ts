@@ -10,4 +10,14 @@ describe("fakeBoardClient", () => {
 
     expect(find).toHaveBeenCalledOnce();
   });
+
+  it("gives the body of a move to its fake", async () => {
+    const move = vi.fn().mockResolvedValue(undefined);
+    const { http } = fakeBoardClient({ move });
+    const body = { id: "1", column: "done" };
+
+    await http!.post("/v1/board/moves", { body });
+
+    expect(move).toHaveBeenCalledWith(body);
+  });
 });

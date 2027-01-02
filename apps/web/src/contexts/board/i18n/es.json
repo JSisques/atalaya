@@ -4,6 +4,7 @@
       "duplicate": "Duplicado",
       "not-planned": "No planificado"
     },
+    "column": "Columna de {{title}}",
     "issueOnGitHub": ", issue en GitHub",
     "noStatus": "Sin estado",
     "own": "Pull request sin issue",
@@ -31,7 +32,18 @@
     "title": "El tablero está vacío"
   },
   "emptyColumn": "Aquí no hay issues",
+  "errors": {
+    "BOARD_ITEM_NOT_FOUND": "Esta issue ya no está en el tablero.",
+    "GITHUB_MOVE_FAILED": "GitHub no responde. Inténtalo más tarde.",
+    "GITHUB_MOVE_REJECTED": "GitHub no permite este cambio.",
+    "GITHUB_SIGN_IN_REQUIRED": "Cierra sesión y vuelve a entrar para que Atalaya pueda escribir en GitHub en tu nombre."
+  },
   "loading": "Cargando el tablero",
+  "move": {
+    "done": "Movida a {{column}}",
+    "rejected": "GitHub no aceptó el cambio",
+    "stays": "{{ref}} sigue en {{column}}."
+  },
   "noMatch": {
     "clear": "Limpiar filtros",
     "description": "Prueba otra búsqueda o limpia los filtros.",

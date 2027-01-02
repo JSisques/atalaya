@@ -1,11 +1,12 @@
 // A local GitHub with one installation and its sign in, so the tests never call
-// the real one. It checks no credential: the tests of the API do.
+// the real one. It only checks who moves an issue: the tests of the API check the
+// other credentials.
 import { createServer } from "node:http";
 import { env } from "node:process";
 import { URL, URLSearchParams } from "node:url";
 
 // Made up. Each test that activates a repository has its own.
-const repositories = ["e2e-toggle", "e2e-spanish", "e2e-board"].map(
+const repositories = ["e2e-toggle", "e2e-spanish", "e2e-board", "e2e-move"].map(
   (name, index) => ({
     id: 900_001 + index,
     name,
@@ -27,6 +28,14 @@ const answers: Record<string, [status: number, body: object]> = {
     200,
     { total_count: repositories.length, repositories },
   ],
+};
+
+// The ids of the statuses that a move can ask for.
+const statuses: Record<string, number> = {
+  Backlog: 2,
+  "In progress": 4,
+  "In review": 8,
+  Done: 5,
 };
 
 createServer(async (request, response) => {
@@ -52,6 +61,24 @@ createServer(async (request, response) => {
   } else if (route === "GET /user") {
     const token = headers.authorization?.replace("Bearer ", "");
     json(200, { id: accounts[token!] });
+  } else if (route === "PATCH /repos/acme/e2e-move/issues/1") {
+    let body = "";
+    for await (const chunk of request) body += chunk;
+    const { status: name } = JSON.parse(body) as { status: string };
+    const done = name === "Done";
+    // The token of the owner, as the sign in above gives it.
+    if (headers.authorization !== "Bearer owner") json(403, {});
+    else {
+      json(200, {
+        number: 1,
+        state: done ? "closed" : "open",
+        state_reason: done ? "completed" : null,
+        closed_at: done ? new Date().toISOString() : null,
+        status: { id: statuses[name], name },
+      });
+    }
+  } else if (route === "PATCH /repos/acme/e2e-move/issues/2") {
+    json(403, { message: "Repository was archived so is read-only." });
   } else {
     json(...(answers[route] ?? [404, {}]));
   }

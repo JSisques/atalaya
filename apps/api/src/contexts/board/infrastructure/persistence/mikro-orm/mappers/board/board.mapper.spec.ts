@@ -17,6 +17,8 @@ const issue = {
   statusId: null,
   statusName: null,
   pullRequests: ["2"],
+  workerStatusId: null,
+  workerClosedAt: null,
 };
 const pullRequest = {
   ...common,
@@ -37,6 +39,8 @@ describe("BoardMapper", () => {
         closeReason: "not-planned",
         statusId: "6",
         statusName: "Not planned",
+        workerStatusId: "4",
+        workerClosedAt: new Date(2),
       }),
     ).toEqual({
       ...common,
@@ -45,6 +49,8 @@ describe("BoardMapper", () => {
       statusColumn: "backlog",
       status: "Not planned",
       pullRequests: ["2"],
+      workerStatusId: "4",
+      workerClosedAt: new Date(2),
     });
   });
 

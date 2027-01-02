@@ -25,10 +25,16 @@ const item = {
   ],
 };
 
+const moves = {
+  onMove: () => {},
+  focused: { current: null },
+  onHiddenFocus: () => {},
+};
+
 export function WithPullRequest() {
   return (
     <ul className="max-w-80">
-      <BoardCard item={item} />
+      <BoardCard {...moves} item={item} />
     </ul>
   );
 }
@@ -37,6 +43,7 @@ export function Backlog() {
   return (
     <ul className="max-w-70">
       <BoardCard
+        {...moves}
         item={{ ...item, column: "backlog", status: null, pullRequests: [] }}
       />
     </ul>

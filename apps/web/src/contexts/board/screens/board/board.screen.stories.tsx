@@ -59,3 +59,15 @@ export function Loading() {
 Loading.parameters = {
   dependencies: fakeBoardClient({ find: () => new Promise(() => {}) }),
 };
+
+/** Any move fails: the card goes back, and a toast says why. */
+export function RejectedMove() {
+  return <BoardScreen />;
+}
+
+RejectedMove.parameters = {
+  dependencies: fakeBoardClient({
+    find: async () => ({ items: [item(13, "Add Alert", "in-progress")] }),
+    move: () => Promise.reject(new Error("rejected")),
+  }),
+};

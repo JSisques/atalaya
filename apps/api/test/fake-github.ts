@@ -27,11 +27,22 @@ interface IAuthorization {
   challenge: string;
 }
 
-const read = async (request: IncomingMessage) => {
+// The ids of the statuses of GitHub, by name.
+const STATUSES = new Map([
+  ["Backlog", 2],
+  ["In progress", 4],
+  ["Done", 5],
+  ["In review", 8],
+]);
+
+const text = async (request: IncomingMessage) => {
   let body = "";
   for await (const chunk of request) body += chunk;
-  return new URLSearchParams(body);
+  return body;
 };
+
+const read = async (request: IncomingMessage) =>
+  new URLSearchParams(await text(request));
 
 export async function startFakeGithub() {
   // The public half of the key that `setup-env.ts` gives to the app.
@@ -42,6 +53,8 @@ export async function startFakeGithub() {
   const codes = new Map<string, IAuthorization>();
   /** The account of each user token. */
   const users = new Map<string, number>();
+  /** The account of each refresh token that was not used yet. */
+  const refreshTokens = new Map<string, number>();
 
   const github = {
     url: "",
@@ -55,6 +68,16 @@ export async function startFakeGithub() {
     requests: [] as string[],
     /** The user tokens that it gave. */
     userTokens: [] as string[],
+    /** Seconds that a user token lasts. Null: the App has expiration off. */
+    tokenLifetime: 28_800 as number | null,
+    /** The refresh tokens that it gave. */
+    refreshTokens: [] as string[],
+    /** The writes to issues that it took, with the credential of each one. */
+    patches: [] as { path: string; body: unknown; token: string }[],
+    /** What it answers to a write to an issue, instead of doing it. */
+    patchStatus: null as number | null,
+    /** As a repository with no statuses: it takes the write and ignores it. */
+    ignoresStatus: false,
     repositories: [] as IFakeRepository[],
 
     /** What the user does at GitHub: gives the code of a sign in. */
@@ -81,6 +104,14 @@ export async function startFakeGithub() {
     ) {
       return [200, { error: "incorrect_client_credentials" }];
     }
+    if (form.get("grant_type") === "refresh_token") {
+      const refreshToken = form.get("refresh_token") ?? "";
+      const accountId = refreshTokens.get(refreshToken);
+      refreshTokens.delete(refreshToken);
+      return accountId
+        ? [200, userToken(accountId)]
+        : [200, { error: "bad_refresh_token" }];
+    }
     const code = form.get("code") ?? "";
     const authorization = codes.get(code);
     codes.delete(code);
@@ -93,10 +124,47 @@ export async function startFakeGithub() {
     ) {
       return [200, { error: "bad_verification_code" }];
     }
+    return [200, userToken(authorization.accountId)];
+  };
+
+  const userToken = (accountId: number) => {
     const token = `ghu_${randomUUID()}`;
-    users.set(token, authorization.accountId);
+    users.set(token, accountId);
     github.userTokens.push(token);
-    return [200, { access_token: token, token_type: "bearer" }];
+    const answered = { access_token: token, token_type: "bearer" };
+    if (github.tokenLifetime === null) return answered;
+    const refreshToken = `ghr_${randomUUID()}`;
+    refreshTokens.set(refreshToken, accountId);
+    github.refreshTokens.push(refreshToken);
+    return {
+      ...answered,
+      expires_in: github.tokenLifetime,
+      refresh_token: refreshToken,
+    };
+  };
+
+  const patchIssue = async (
+    request: IncomingMessage,
+    path: string,
+    token: string,
+  ): Promise<[number, object]> => {
+    if (!users.has(token)) return [401, {}];
+    const body = JSON.parse(await text(request)) as { status: string };
+    github.patches.push({ path, body, token });
+    if (github.patchStatus) return [github.patchStatus, {}];
+    const id = STATUSES.get(body.status);
+    if (github.ignoresStatus || !id) {
+      return [200, { status: null, closed_at: null, state_reason: null }];
+    }
+    const done = body.status === "Done";
+    return [
+      200,
+      {
+        status: { id, name: body.status },
+        closed_at: done ? new Date().toISOString() : null,
+        state_reason: done ? "completed" : "reopened",
+      },
+    ];
   };
 
   const isApp = async (credential: string) =>
@@ -121,6 +189,12 @@ export async function startFakeGithub() {
     if (github.down) return [500, {}];
     if (method === "POST" && pathname === "/login/oauth/access_token") {
       return exchange(await read(request));
+    }
+    if (
+      method === "PATCH" &&
+      /^\/repos\/[^/]+\/[^/]+\/issues\/\d+$/.test(pathname)
+    ) {
+      return patchIssue(request, pathname, credential);
     }
     if (method === "GET" && pathname === "/user") {
       const id = users.get(credential);

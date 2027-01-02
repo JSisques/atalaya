@@ -7,7 +7,7 @@
 
 - The API signs in with the OAuth of the GitHub App, and lets in only the account whose numeric id is `AUTH_OWNER_ID`.
 - It keeps its own sessions, in PostgreSQL. One ends 30 days after its last use, or when the owner signs out.
-- It reads the account with the token that GitHub gives, and then drops that token.
+- It reads the account with the token that GitHub gives. Since [ADR-0011](0011-the-user-token-is-stored-encrypted.md) it keeps the token of the owner, and drops any other.
 
 ## Context
 

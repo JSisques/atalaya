@@ -39,7 +39,7 @@ wins. Git ignores that file, and the image does not have it.
 | Variable                      | Required | Meaning                                                                                  |
 | ----------------------------- | -------- | ---------------------------------------------------------------------------------------- |
 | `AUTH_CLIENT_ID`              | yes      | Client id of the [GitHub App](#github-app)                                               |
-| `AUTH_CLIENT_SECRET`          | yes      | A client secret of the [GitHub App](#github-app). It also signs the access tokens        |
+| `AUTH_CLIENT_SECRET`          | yes      | A client secret of the [GitHub App](#github-app). See [authentication](#authentication)  |
 | `AUTH_OWNER_ID`               | yes      | Numeric id of the only GitHub account that can [sign in](#authentication)                |
 | `AUTH_REDIRECT_URI`           | yes      | The `/auth/callback` of the web app. Its origin is the only one that can use the session |
 | `DATABASE_URL`                | yes      | `postgres://` or `postgresql://` URL                                                     |
@@ -89,6 +89,10 @@ The API reads GitHub as a [GitHub App](https://docs.github.com/en/apps), through
 its REST API. What it can see comes from the permissions of the App, which are
 set in GitHub, and from the repositories of its installation. The App is private,
 so it has one installation at most.
+
+To [move a card](#board), the App needs the repository permission **Issues** set
+to read and write. The API writes with the token of the owner, not with the one
+of the installation.
 
 The App is also how the owner [signs in](#authentication). In its settings:
 
@@ -325,16 +329,36 @@ the App has no installation, it is suspended or GitHub rejects its credentials
 
 The issues and pull requests of every active repository, read from the tables of
 the [worker](../worker/README.md), which therefore needs its migrations applied.
-It does not call GitHub.
+Reading the board does not call GitHub; moving a card does.
 
-| Endpoint        | Permission   | Answer                                               |
-| --------------- | ------------ | ---------------------------------------------------- |
-| `GET /v1/board` | `board.read` | `{ items }`: every card, newest first. Not paginated |
+| Endpoint               | Permission    | Answer                                               |
+| ---------------------- | ------------- | ---------------------------------------------------- |
+| `GET /v1/board`        | `board.read`  | `{ items }`: every card, newest first. Not paginated |
+| `POST /v1/board/moves` | `board.write` | 204. The body is `{ id, column }`                    |
 
 Each item is an issue or an open pull request that closes none, with its
 `column`: `backlog`, `in-progress`, `in-review` or `done`. A closed issue is in
 `done` for 14 days, whatever its close reason. Each issue has the pull requests
 that close it. The release pull request of release-please is left out.
+
+#### Move a card
+
+`id` is the one of the card, and `column` is `backlog`, `in-progress`,
+`in-review` or `done`. The API sets the native status of the issue in GitHub, as
+the owner. GitHub closes the issue when it moves to `done`, and reopens it when it
+moves out. A card that is already in the column is not written.
+
+| Code                      | Status | When                                                               |
+| ------------------------- | ------ | ------------------------------------------------------------------ |
+| `BOARD_ITEM_NOT_FOUND`    | 404    | The `id` is not an issue on the board, such as a pull request      |
+| `GITHUB_SIGN_IN_REQUIRED` | 403    | There is no token of the owner that GitHub takes. Sign in again    |
+| `GITHUB_MOVE_REJECTED`    | 422    | GitHub refused the change, or the repository has no statuses       |
+| `GITHUB_MOVE_FAILED`      | 503    | GitHub did not answer in 5 seconds, limited the requests or failed |
+
+The worker reads GitHub again only every hour, and the API does not write its
+tables. So the API keeps the move in its table `issue_move`, and the board shows
+it while the row of the worker is still the one of the move, for 2 hours at most.
+See [ADR-0012](../../docs/decisions/0012-the-board-shows-a-move-before-the-worker-reads-it.md).
 
 ### MCP
 
@@ -351,8 +375,19 @@ tool, even with a single message in it.
 
 Atalaya has one user: its owner. He signs in with the OAuth of the
 [GitHub App](#github-app), and the API lets in only the account whose numeric id
-is `AUTH_OWNER_ID`. Any other gets 403 (`ACCOUNT_NOT_ALLOWED`). The token that
-GitHub gives is read once and not stored.
+is `AUTH_OWNER_ID`. Any other gets 403 (`ACCOUNT_NOT_ALLOWED`), and its token is
+not stored.
+
+The API keeps the token that GitHub gives to the owner, to
+[move cards](#move-a-card) as the owner
+([ADR-0011](../../docs/decisions/0011-the-user-token-is-stored-encrypted.md)):
+
+- The table `github_token` has one row. The tokens are encrypted with a key
+  derived from `AUTH_CLIENT_SECRET`, so after rotating that secret the owner has
+  to sign in again.
+- A token that ends is refreshed before a write. The App can also have the
+  expiration of user tokens off.
+- Signing out of the last open session deletes the row.
 
 The API then gives its own:
 
@@ -434,7 +469,8 @@ that JavaScript cannot read. They are public, REST only, and only `POST`:
   the `/api` of the web app. The refresh one lasts 30 days, and each refresh
   renews it.
 - Signing out ends the session at once, but its access token works until it
-  expires, 5 minutes at most.
+  expires, 5 minutes at most. Signing out of the last open session also deletes
+  the token of GitHub.
 - **Signing out does not sign the browser out of GitHub.** The next sign in asks
   which account to use.
 

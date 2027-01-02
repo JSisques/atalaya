@@ -26,6 +26,8 @@ const issue = (
   statusColumn: BoardColumnEnum.BACKLOG,
   status: null,
   pullRequests: [],
+  workerStatusId: null,
+  workerClosedAt: null,
   ...props,
 });
 
