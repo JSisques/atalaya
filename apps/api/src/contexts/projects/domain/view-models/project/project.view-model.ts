@@ -10,8 +10,12 @@ export interface IProjectViewModelProps {
 }
 
 /** The higher name first, with its numbers compared as numbers. */
-const higherFirst = (a: string, b: string): number =>
-  b.localeCompare(a, "en", { numeric: true });
+const higherFirst = (a: string, b: string): number => {
+  // `v1.0.0-rc.1` comes before `v1.0.0`, so it is the lower one.
+  if (a.startsWith(`${b}-`)) return 1;
+  if (b.startsWith(`${a}-`)) return -1;
+  return b.localeCompare(a, "en", { numeric: true });
+};
 
 /** An active repository, with its versions. */
 export class ProjectViewModel {

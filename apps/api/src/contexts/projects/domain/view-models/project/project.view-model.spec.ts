@@ -64,6 +64,19 @@ describe("ProjectViewModel", () => {
     expect(found.tags.map((item) => item.name)).toEqual(ordered);
   });
 
+  it.each([
+    ["v1.0.0", "v1.0.0-rc.1"],
+    ["v1.0.0-rc.1", "v1.0.0"],
+  ])("puts a version before its candidate of that date: %s, %s", (...names) => {
+    const found = project(
+      names.map((name) => release(name, 1)),
+      names.map((name) => tag(name, 1)),
+    );
+
+    expect(found.releases[0]!.tag).toBe("v1.0.0");
+    expect(found.tags[0]!.name).toBe("v1.0.0");
+  });
+
   it("is on the newest full release, before a newer prerelease or tag", () => {
     const found = project(
       [release("v1", 1), release("v2", 2), release("v3-rc", 3, true)],
