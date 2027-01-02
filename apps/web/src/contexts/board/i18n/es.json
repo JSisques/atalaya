@@ -1,0 +1,50 @@
+{
+  "card": {
+    "closed": {
+      "duplicate": "Duplicado",
+      "not-planned": "No planificado"
+    },
+    "issueOnGitHub": ", issue en GitHub",
+    "noStatus": "Sin estado",
+    "own": "Pull request sin issue",
+    "ownDraft": "Pull request sin issue · borrador",
+    "pullRequestOnGitHub": ", pull request en GitHub",
+    "state": {
+      "closed": "cerrada",
+      "draft": "borrador",
+      "merged": "fusionada",
+      "open": "abierta"
+    }
+  },
+  "clear": "Limpiar",
+  "column": {
+    "backlog": "Pendientes",
+    "done": "Hecho",
+    "in-progress": "En curso",
+    "in-review": "En revisión",
+    "label": "Columna"
+  },
+  "count": "{{shown}} de {{total}} elementos",
+  "empty": {
+    "action": "Activa repositorios en Ajustes",
+    "description": "Muestra las issues y pull requests de tus repositorios activos.",
+    "title": "El tablero está vacío"
+  },
+  "emptyColumn": "Aquí no hay issues",
+  "loading": "Cargando el tablero",
+  "noMatch": {
+    "clear": "Limpiar filtros",
+    "description": "Prueba otra búsqueda o limpia los filtros.",
+    "title": "Ninguna issue coincide con estos filtros"
+  },
+  "notPlanned": "No planificadas y duplicadas",
+  "project": {
+    "all": "Todos los proyectos",
+    "label": "Proyecto"
+  },
+  "search": {
+    "label": "Buscar por título, proyecto o #número",
+    "placeholder": "Buscar issues"
+  },
+  "title": "Tablero"
+}

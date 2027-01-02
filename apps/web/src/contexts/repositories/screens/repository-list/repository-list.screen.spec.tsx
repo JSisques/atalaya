@@ -65,6 +65,14 @@ const three = [
 ];
 
 describe("RepositoryListScreen", () => {
+  it("stays narrow and centred in the wide layout", () => {
+    renderScreen([]);
+
+    const page = screen.getByRole("heading", { level: 1 }).parentElement!;
+    expect(page.className).toContain("mx-auto");
+    expect(page.className).toContain("max-w-3xl");
+  });
+
   it("shows that it is loading", () => {
     renderScreen([], { find: () => new Promise(() => {}) });
 

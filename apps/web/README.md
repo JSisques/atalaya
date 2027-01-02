@@ -34,6 +34,26 @@ pnpm --filter @repo/web test         # unit tests, no API
 
 The tests with the real API, in a browser, are in [`apps/e2e`](../e2e/README.md).
 
+## Board
+
+`/`, or "Board" in the header, is the board of the issues and pull requests of
+every active repository, in four columns: see [the MVP](../../docs/mvp.md). It is
+read-only. The API gives it all at once, so the app filters it. On mobile it shows
+one column at a time.
+
+The filters are in the URL, so a reload, the back button and a shared link keep
+them:
+
+| Parameter                      | Filter                                  |
+| ------------------------------ | --------------------------------------- |
+| `filter[text][contains]=badge` | Search: title, project or `#number`     |
+| `filter[project][eq]=ui-kit`   | Project, which is a repository          |
+| `filter[notPlanned][eq]=true`  | Also the not planned and duplicate ones |
+
+`page` and `pageSize` also appear there:
+[`/list-state` of react-kit](https://github.com/JSisques/react-kit#list-state)
+writes them, and the board does not use them.
+
 ## Repositories
 
 "Settings" in the header, for a signed in user, opens `/settings/repositories`:

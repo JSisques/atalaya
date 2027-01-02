@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { describe, expect, it, vi } from "vitest";
@@ -83,5 +83,34 @@ describe("RootLayout", () => {
     signedIn.unmount();
     render(view(fakeSession({ status: "signed-out" })));
     expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
+  });
+
+  it("links to the board, before the settings", () => {
+    render(
+      <TestProviders url="/">
+        <RootLayout />
+      </TestProviders>,
+    );
+
+    const [board, settings] = within(
+      screen.getByRole("navigation", { name: "Main" }),
+    ).getAllByRole("link");
+    expect(board!.textContent).toBe("Board");
+    expect(board!.getAttribute("href")).toBe("/");
+    expect(board!.getAttribute("aria-current")).toBe("page");
+    expect(settings!.textContent).toBe("Settings");
+    expect(settings!.getAttribute("aria-current")).toBeNull();
+  });
+
+  it("gives the pages the whole width", () => {
+    render(
+      <TestProviders>
+        <RootLayout />
+      </TestProviders>,
+    );
+
+    expect(screen.getByRole("main").parentElement!.className).not.toContain(
+      "max-w-",
+    );
   });
 });

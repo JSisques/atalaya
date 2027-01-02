@@ -5,14 +5,16 @@ import { env } from "node:process";
 import { URL, URLSearchParams } from "node:url";
 
 // Made up. Each test that activates a repository has its own.
-const repositories = ["e2e-toggle", "e2e-spanish"].map((name, index) => ({
-  id: 900_001 + index,
-  name,
-  html_url: `https://github.example/acme/${name}`,
-  private: false,
-  fork: false,
-  pushed_at: "2020-05-01T12:00:00Z",
-}));
+const repositories = ["e2e-toggle", "e2e-spanish", "e2e-board"].map(
+  (name, index) => ({
+    id: 900_001 + index,
+    name,
+    html_url: `https://github.example/acme/${name}`,
+    private: false,
+    fork: false,
+    pushed_at: "2020-05-01T12:00:00Z",
+  }),
+);
 
 // The id of each account that can sign in. The owner is the one of
 // `AUTH_OWNER_ID`; a test chooses another with the cookie `github_account`.

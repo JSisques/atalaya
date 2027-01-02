@@ -17,10 +17,10 @@ pnpm install
 pnpm --filter @repo/e2e test:e2e
 ```
 
-The command builds both apps, downloads Chromium the first time, starts the
+The command builds both apps and the worker, downloads Chromium the first time, starts the
 PostgreSQL of
-[`apps/api/docker-compose.yml`](../api/docker-compose.yml), applies the migrations
-and runs the tests. Then it stops the apps, and leaves the containers running.
+[`apps/api/docker-compose.yml`](../api/docker-compose.yml), applies the migrations of
+the API and of the worker, and runs the tests. Then it stops the apps, and leaves the containers running.
 
 The variables of the API are in `playwright.config.ts`, and win over the ones of
 its `.env`.
@@ -39,6 +39,10 @@ To see the browser step by step, after a first run:
 ```sh
 pnpm --filter @repo/e2e exec playwright test --ui
 ```
+
+The worker does not run: the test of the board stores the rows that it would
+write, in its `issue` and `pull_request` tables, with `psql` in the PostgreSQL
+container.
 
 ## When one fails
 
