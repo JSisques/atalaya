@@ -157,7 +157,7 @@ test("creates, edits, comments and closes an issue", async ({ page }) => {
   await openBoard(page, "e2e-issues", ISSUES_RESET + ISSUES_ROWS);
   const column = columnOf(page);
 
-  await page.getByRole("button", { name: "New issue" }).click();
+  await page.getByRole("button", { name: "New issue", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "New issue" });
   await dialog.getByRole("combobox", { name: "Type" }).selectOption("Bug");
   await dialog.getByRole("textbox", { name: "Title" }).fill("A new issue");
@@ -207,7 +207,7 @@ test("creates, edits, comments and closes an issue", async ({ page }) => {
 test("keeps what was typed when GitHub rejects it", async ({ page }) => {
   await openBoard(page, "e2e-issues", ISSUES_ROWS);
 
-  await page.getByRole("button", { name: "New issue" }).click();
+  await page.getByRole("button", { name: "New issue", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "New issue" });
   const title = dialog.getByRole("textbox", { name: "Title" });
   const description = dialog.getByRole("textbox", { name: "Description" });
