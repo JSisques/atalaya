@@ -6,6 +6,7 @@ import { AUTH_CONFIG_TOKEN } from "@/core/config/auth-config-token.constants";
 import type { IAuthConfig } from "@/core/config/auth-config";
 import { GITHUB_CONFIG_TOKEN } from "@/core/config/github-config-token.constants";
 import type { IGithubConfig } from "@/core/config/github-config";
+import { GithubSignInRequiredException } from "./github-sign-in-required.exception";
 import { ProviderUnavailableException } from "./provider-unavailable.exception";
 import type { ISignInTransaction } from "./sign-in-transaction";
 
@@ -14,12 +15,24 @@ const TIMEOUT = 5_000;
 
 // GitHub answers 200 also to a code that it rejects.
 const exchangeSchema = z.union([
-  // Only what a header can carry: else the error of `fetch` would say it.
-  z.object({ access_token: z.string().regex(/^[\x21-\x7e]+$/) }),
+  z.object({
+    // Only what a header can carry: else the error of `fetch` would say it.
+    access_token: z.string().regex(/^[\x21-\x7e]+$/),
+    // Both are missing when the App has expiration of user tokens off.
+    refresh_token: z.string().min(1).optional(),
+    expires_in: z.int().positive().optional(),
+  }),
   z.object({ error: z.string() }),
 ]);
 
 const userSchema = z.object({ id: z.int().positive() });
+
+export interface IGithubUserToken {
+  accessToken: string;
+  refreshToken: string | null;
+  /** Seconds. */
+  expiresIn: number | null;
+}
 
 /** Asks GitHub who the user is, as the GitHub App. */
 @Injectable()
@@ -50,26 +63,19 @@ export class GithubSignIn {
     return { url: url.href, transaction };
   }
 
-  /** The id of the account that signed in. Its token is not kept. */
+  /**
+   * The id of the account that signed in, and its token, which only the one of
+   * the owner may keep.
+   */
   async identify(
     code: string,
     { verifier }: ISignInTransaction,
-  ): Promise<string> {
-    const answer = await this.request(
-      `${this.github.url}/login/oauth/access_token`,
-      {
-        method: "POST",
-        headers: { accept: "application/json" },
-        body: new URLSearchParams({
-          client_id: this.auth.clientId,
-          client_secret: this.auth.clientSecret,
-          code,
-          redirect_uri: this.auth.redirectUri,
-          code_verifier: verifier,
-        }),
-      },
-      exchangeSchema,
-    );
+  ): Promise<{ userId: string; token: IGithubUserToken }> {
+    const answer = await this.token({
+      code,
+      redirect_uri: this.auth.redirectUri,
+      code_verifier: verifier,
+    });
     if ("error" in answer) {
       const cause = new Error(`GitHub refused the code: ${answer.error}`);
       // Any other, such as a wrong client secret, says nothing about the user.
@@ -78,18 +84,51 @@ export class GithubSignIn {
       }
       throw new ProviderUnavailableException(cause);
     }
+    const token = toUserToken(answer);
     const { id } = await this.request(
       `${this.github.apiUrl}/user`,
       {
         headers: {
           accept: "application/vnd.github+json",
-          authorization: `Bearer ${answer.access_token}`,
+          authorization: `Bearer ${token.accessToken}`,
           "x-github-api-version": "2022-11-28",
         },
       },
       userSchema,
     );
-    return String(id);
+    return { userId: String(id), token };
+  }
+
+  /** New tokens for a refresh token, which then no longer works. */
+  async refresh(refreshToken: string): Promise<IGithubUserToken> {
+    const answer = await this.token({
+      grant_type: "refresh_token",
+      refresh_token: refreshToken,
+    });
+    if ("error" in answer) {
+      const cause = new Error(`GitHub refused the refresh: ${answer.error}`);
+      if (answer.error === "bad_refresh_token") {
+        throw new GithubSignInRequiredException(cause);
+      }
+      throw new ProviderUnavailableException(cause);
+    }
+    return toUserToken(answer);
+  }
+
+  private token(grant: Record<string, string>) {
+    return this.request(
+      `${this.github.url}/login/oauth/access_token`,
+      {
+        method: "POST",
+        headers: { accept: "application/json" },
+        body: new URLSearchParams({
+          client_id: this.auth.clientId,
+          client_secret: this.auth.clientSecret,
+          ...grant,
+        }),
+      },
+      exchangeSchema,
+    );
   }
 
   private async request<T>(
@@ -112,6 +151,18 @@ export class GithubSignIn {
       throw new ProviderUnavailableException(error);
     }
   }
+}
+
+function toUserToken(answer: {
+  access_token: string;
+  refresh_token?: string | undefined;
+  expires_in?: number | undefined;
+}): IGithubUserToken {
+  return {
+    accessToken: answer.access_token,
+    refreshToken: answer.refresh_token ?? null,
+    expiresIn: answer.expires_in ?? null,
+  };
 }
 
 /** Without the error of the parser, which quotes the body. */

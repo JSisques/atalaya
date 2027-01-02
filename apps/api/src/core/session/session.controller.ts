@@ -22,6 +22,7 @@ import { AccessTokenResponseDto } from "./dtos/access-token.response.dto";
 import { AuthorizationResponseDto } from "./dtos/authorization.response.dto";
 import { signInRequestSchema } from "./dtos/sign-in.request.dto";
 import { GithubSignIn } from "./github-sign-in";
+import { GithubTokenStore } from "./github-token-store";
 import { type ICookieResponse, SessionCookies } from "./session-cookies";
 import { SessionStore } from "./session-store";
 import { WebOriginGuard } from "./web-origin.guard";
@@ -37,6 +38,7 @@ export class SessionController {
     private readonly sessions: SessionStore,
     private readonly tokens: AccessTokens,
     private readonly cookies: SessionCookies,
+    private readonly githubTokens: GithubTokenStore,
   ) {}
 
   @Post("authorization")
@@ -65,12 +67,14 @@ export class SessionController {
   ): Promise<AccessTokenResponseDto> {
     const transaction = this.cookies.transaction(cookie);
     if (transaction?.state !== state) throw new UnauthenticatedException();
-    const userId = await this.github.identify(code, transaction);
+    const { userId, token } = await this.github.identify(code, transaction);
     this.cookies.forgetTransaction(response);
     if (userId !== this.config.ownerId) throw new AccountNotAllowedException();
     const before = this.cookies.refreshToken(cookie);
     if (before) await this.sessions.close(before);
     this.cookies.keepRefreshToken(response, await this.sessions.open());
+    // After the session that it replaces is closed, which forgets it.
+    await this.githubTokens.keep(token);
     return { accessToken: await this.tokens.sign() };
   }
 
