@@ -13,6 +13,7 @@ process.env["AUTH_CLIENT_ID"] = "atalaya-web";
 // With the characters that a form has to encode.
 process.env["AUTH_CLIENT_SECRET"] = "s3cret:+ /%&=";
 process.env["AUTH_REDIRECT_URI"] = "http://localhost:5173/auth/callback";
+process.env["MCP_TOKEN"] = "e2e-mcp-token";
 // GitHub: `testGithub`, which `startApp` calls, gives the URLs of the tests.
 // Until then, ones that nothing asks for. The key
 // is a new one, and no key is in the repository.

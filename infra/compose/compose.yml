@@ -97,6 +97,8 @@ services:
       <<: *api-environment
       # Empty uses the default of the API.
       RATE_LIMIT: ${RATE_LIMIT:-}
+      # Empty closes the MCP.
+      MCP_TOKEN: ${MCP_TOKEN:-}
       # Empty turns the metrics off.
       METRICS_TOKEN: ${METRICS_TOKEN:-}
       # Empty turns the traces off.

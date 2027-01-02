@@ -6,6 +6,8 @@ import type { IBoardIssue } from "@/contexts/board/domain/interfaces/board-issue
 import type { IBoardPullRequest } from "@/contexts/board/domain/interfaces/board-pull-request/board-pull-request.interface";
 import { BoardItemViewModel } from "@/contexts/board/domain/view-models/board-item/board-item.view-model";
 import { BoardItemFindAllHandler } from "./board-item-find-all.handler";
+import type { IBoardItemFindAllInput } from "./board-item-find-all.input";
+import { BoardItemFindAllQuery } from "./board-item-find-all.query";
 
 const url = (name: string, path: string) =>
   `https://github.example/acme/${name}/${path}`;
@@ -51,6 +53,7 @@ const pullRequest = (
 async function run(
   issues: IBoardIssue[],
   pullRequests: IBoardPullRequest[] = [],
+  filters: IBoardItemFindAllInput = {},
 ) {
   const board = {
     findIssue: vi.fn(),
@@ -58,7 +61,9 @@ async function run(
     findPullRequests: vi.fn().mockResolvedValue(pullRequests),
   };
   const clock = { now: () => new Date("2026-03-20T12:00:00.000Z") };
-  const result = await new BoardItemFindAllHandler(board, clock).execute();
+  const result = await new BoardItemFindAllHandler(board, clock).execute(
+    new BoardItemFindAllQuery(filters),
+  );
   return { board, result };
 }
 
@@ -201,5 +206,42 @@ describe("BoardItemFindAllHandler", () => {
       project: "new-name",
       url: url("old-name", "issues/1"),
     });
+  });
+
+  it.each<[IBoardItemFindAllInput, string[]]>([
+    [{}, ["Pull", "Dropped", "Repeated", "Finished", "Other", "Sign in"]],
+    [{ text: "  SIGN " }, ["Sign in"]],
+    [{ text: "#2" }, ["Other"]],
+    [{ text: "sample-docs" }, ["Other"]],
+    [{ text: "nothing" }, []],
+    [{ project: "sample-docs" }, ["Other"]],
+    [{ project: "sample" }, []],
+    [{ notPlanned: false }, ["Pull", "Finished", "Other", "Sign in"]],
+    [{ text: "#5", notPlanned: false }, []],
+    [
+      { text: "i", project: "sample-app", notPlanned: false },
+      ["Finished", "Sign in"],
+    ],
+  ])("filters by %j, as the web app does", async (filters, titles) => {
+    const closed = (day: number, closeReason: BoardCloseReasonEnum) => ({
+      closedAt: new Date(Date.UTC(2026, 2, day)),
+      closeReason,
+    });
+    const { result } = await run(
+      [
+        issue("Sign in", 1),
+        issue("Other", 2, {
+          repositoryUrl: url("sample-docs", "issues/2"),
+        }),
+        issue("Finished", 3, closed(10, BoardCloseReasonEnum.COMPLETED)),
+        issue("Repeated", 4, closed(11, BoardCloseReasonEnum.DUPLICATE)),
+        issue("Dropped", 5, closed(12, BoardCloseReasonEnum.NOT_PLANNED)),
+      ],
+      [pullRequest("Pull", 6, { openedAt: new Date("2026-03-19T00:00:00Z") })],
+      filters,
+    );
+
+    expect(result.items.map(({ title }) => title)).toEqual(titles);
+    expect(result.total).toBe(titles.length);
   });
 });

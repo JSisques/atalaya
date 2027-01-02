@@ -47,6 +47,7 @@ wins. Git ignores that file, and the image does not have it.
 | `GITHUB_APP_ID`               | yes      | Id of the [GitHub App](#github-app)                                                      |
 | `GITHUB_APP_PRIVATE_KEY`      | yes      | Private key of the [GitHub App](#github-app), in PEM and then in base64, in one line     |
 | `GITHUB_URL`                  | no       | URL of the pages of GitHub, `https://github.com` by default. Only the tests set it       |
+| `MCP_TOKEN`                   | no       | Opens the [MCP](#mcp), which takes only this token                                       |
 | `METRICS_TOKEN`               | no       | Turns on the [metrics](#metrics); reading them needs it                                  |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no       | Turns on the [traces](#traces) and says where they go                                    |
 | `PORT`                        | no       | Listening port, `3000` by default                                                        |
@@ -212,7 +213,8 @@ client's one when it sends a valid one, else a new one.
 answers 503 when the database does not.
 
 Both are public. Every
-other endpoint of any transport needs an [access token](#authentication).
+other endpoint needs an [access token](#authentication), but the [MCP](#mcp),
+which has its own token.
 
 ### Rate limit
 
@@ -399,11 +401,74 @@ A JSON body can have 512 kB, and a longer one is answered 413.
 
 ### MCP
 
+It lets an AI read the board. It has a token of its own, `MCP_TOKEN`, and answers
+401 to a request without it, also to one with an [access token](#authentication).
+That token opens nothing else. While the variable is unset, it rejects everyone.
+
+| Tool                            | Answer                                                                                          |
+| ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `board-item-count-by-column`    | How many cards each project has in each column of the [board](#board)                           |
+| `board-item-find-issues`        | The issues, with their column, their status in GitHub and the pull requests that close them     |
+| `board-item-find-pull-requests` | The pull requests, with their state and the issues that they close. The release one is left out |
+
+They need the permission `board.read` and do not call GitHub. They see what the
+board has: a closed issue, for 14 days, and a pull request, while it is open or
+closes one of those issues. They have the filters of the board of the web app, all
+of them optional:
+
+| Filter       | Cards that it gives                                                      |
+| ------------ | ------------------------------------------------------------------------ |
+| `text`       | The ones with the text in their title, project or `#number`, in any case |
+| `project`    | The ones of the project with that exact name                             |
+| `notPlanned` | With `true`, also the issues closed as not planned or as duplicates      |
+
+A pull request that closes an issue has no card, so the filters look at the issue,
+and the answer only names the issues that match.
+
+#### Connect a client
+
+Give the API a long random token, and start it again:
+
+```sh
+echo "MCP_TOKEN=$(openssl rand -hex 32)" >> apps/api/.env
+```
+
+Any client of streamable HTTP can connect, with the URL and the token in the
+header `Authorization: Bearer <token>`. The URL is `http://localhost:3000/mcp` in
+local. Deployed, it is `/api/mcp` on the domain of the web app, such as
+`https://app.example/api/mcp`, and the client needs to reach that domain.
+
+In [Claude Code](https://code.claude.com/docs/en/mcp), with the token in the
+variable `MCP_TOKEN` of the terminal:
+
+```sh
+claude mcp add --transport http atalaya http://localhost:3000/mcp \
+  --header "Authorization: Bearer $MCP_TOKEN"
+```
+
+For the clients that read a JSON file, such as Cursor
+in `~/.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "atalaya": {
+      "url": "http://localhost:3000/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
+    }
+  }
+}
+```
+
+The client keeps the token, so do not commit that file. To take the access away,
+change `MCP_TOKEN` and start the API again.
+
+#### Protocol
+
 `POST /mcp`, stateless streamable HTTP. A request with an
 `Origin` header, which browsers send, is
 answered 403: to let a web page call it, see
-[Security headers and CORS](#security-headers-and-cors). Point an MCP client at
-`http://localhost:3000/mcp`.
+[Security headers and CORS](#security-headers-and-cors).
 
 Each request carries one message. A JSON-RPC batch is answered 400 and runs no
 tool, even with a single message in it.
@@ -439,6 +504,8 @@ The API then gives its own:
 | 401    | No token, or one that is not valid     |
 | 403    | Without the permission of an operation |
 
+The [MCP](#mcp) takes none of these, but its own token, and acts as the owner.
+
 Checking a token does not call GitHub. Changing `AUTH_OWNER_ID` ends the access
 tokens and the sessions of the former owner. Over MCP, a missing permission is a
 failed call of the tool.
@@ -453,7 +520,7 @@ has all of them.
 
 ### Protect a new endpoint
 
-A new endpoint of any transport needs a token with nothing to declare. To also
+A new endpoint of any transport needs its token with nothing to declare. To also
 ask for a permission:
 
 ```ts
@@ -467,7 +534,7 @@ create() {}
 export class OrderCreateTool {}
 ```
 
-An MCP tool with no permission is open to anyone with a token.
+An MCP tool with no permission is open to anyone with the token of the MCP.
 
 `@Public()` lets in anyone. In a REST controller that is not public, add also
 `@ApiBearerAuth()` and the errors 401 and 403 to `@ApiProblems`, for the

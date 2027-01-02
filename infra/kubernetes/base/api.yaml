@@ -51,6 +51,13 @@ spec:
                 secretKeyRef:
                   name: atalaya
                   key: GITHUB_APP_PRIVATE_KEY
+            # Without it the MCP rejects every request.
+            - name: MCP_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: atalaya
+                  key: MCP_TOKEN
+                  optional: true
             # Without it the metrics are off.
             - name: METRICS_TOKEN
               valueFrom:

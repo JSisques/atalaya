@@ -28,6 +28,10 @@ import { IssueRenameEntity } from "@/contexts/board/infrastructure/persistence/m
 import { BoardIssueWriteMikroOrmRepository } from "@/contexts/board/infrastructure/persistence/mikro-orm/repositories/board-issue-write-mikro-orm/board-issue-write-mikro-orm.repository";
 import { BoardIssueController } from "@/contexts/board/transport/rest/controllers/board-issue/board-issue.controller";
 import { BoardIssueRestMapper } from "@/contexts/board/transport/rest/mappers/board-issue-rest/board-issue-rest.mapper";
+import { BoardItemMcpMapper } from "@/contexts/board/transport/mcp/mappers/board-item-mcp/board-item-mcp.mapper";
+import { BoardItemCountByColumnTool } from "@/contexts/board/transport/mcp/tools/board-item-count-by-column/board-item-count-by-column.tool";
+import { BoardItemFindIssuesTool } from "@/contexts/board/transport/mcp/tools/board-item-find-issues/board-item-find-issues.tool";
+import { BoardItemFindPullRequestsTool } from "@/contexts/board/transport/mcp/tools/board-item-find-pull-requests/board-item-find-pull-requests.tool";
 
 const INFRASTRUCTURE_ENTITIES = [
   BoardIssueEntity,
@@ -96,6 +100,14 @@ const REST_CONTROLLERS = [BoardItemController, BoardIssueController];
 
 const REST_PROVIDERS = [BoardItemRestMapper, BoardIssueRestMapper];
 
+const MCP_PROVIDERS = [BoardItemMcpMapper];
+
+const MCP_TOOLS = [
+  BoardItemCountByColumnTool,
+  BoardItemFindIssuesTool,
+  BoardItemFindPullRequestsTool,
+];
+
 @Module({
   imports: [...INFRASTRUCTURE_MODULES, ...CORE_MODULES],
   controllers: [...REST_CONTROLLERS],
@@ -106,6 +118,8 @@ const REST_PROVIDERS = [BoardItemRestMapper, BoardIssueRestMapper];
     ...INFRASTRUCTURE_REPOSITORIES,
     ...INFRASTRUCTURE_ADAPTERS,
     ...REST_PROVIDERS,
+    ...MCP_PROVIDERS,
+    ...MCP_TOOLS,
   ],
 })
 export class BoardModule {}

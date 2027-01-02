@@ -16,8 +16,8 @@ import { Module } from "@nestjs/common";
 import { AuthenticationModule } from "./auth/authentication.module";
 import { OwnerAuthenticator } from "./auth/owner-authenticator";
 import { ClockModule } from "./clock/clock.module";
+import { resolveBearerToken } from "./config/bearer-token";
 import { ConfigModule } from "./config/config.module";
-import { resolveMetricsToken } from "./config/metrics-token";
 import { resolveRateLimit } from "./config/rate-limit";
 import { DatabaseModule } from "./database/database.module";
 import { versionNeutral } from "./http/version-neutral";
@@ -26,7 +26,10 @@ import { TracingSdk } from "./tracing/tracing-sdk";
 import { TracingShutdown } from "./tracing/tracing-shutdown";
 
 // Without a token there are no metrics: neither the route nor the recording.
-const metricsToken = resolveMetricsToken(process.env["METRICS_TOKEN"]);
+const metricsToken = resolveBearerToken(
+  "METRICS_TOKEN",
+  process.env["METRICS_TOKEN"],
+);
 
 const mcpModule = McpModule.forRoot({
   server: { name: "api", version: "1.0.0" },
