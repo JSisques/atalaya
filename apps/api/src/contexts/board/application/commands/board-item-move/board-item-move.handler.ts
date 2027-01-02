@@ -27,6 +27,7 @@ export class BoardItemMoveHandler implements ICommandHandler<BoardItemMoveComman
   ) {}
 
   async execute({
+    author,
     itemId,
     column,
   }: BoardItemMoveCommand): Promise<IBoardItemMoveResult> {
@@ -40,7 +41,7 @@ export class BoardItemMoveHandler implements ICommandHandler<BoardItemMoveComman
     }
     // Else a card with another status of the column, such as Todo, would change.
     if (BoardItemViewModel.columnOfIssue(issue) !== column.value) {
-      const status = await this.github.move(issue, column.value);
+      const status = await this.github.move(issue, column.value, author.value);
       await this.moves.save({
         ...status,
         issueId: id,

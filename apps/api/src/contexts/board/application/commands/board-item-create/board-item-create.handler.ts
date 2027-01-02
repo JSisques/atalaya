@@ -33,29 +33,38 @@ export class BoardItemCreateHandler implements ICommandHandler<BoardItemCreateCo
   ) {}
 
   async execute({
+    author,
     repositoryId,
+    repositoryName,
     type,
     title,
     description,
   }: BoardItemCreateCommand): Promise<IBoardItemCreateResult> {
-    const repository = await this.repositories.findActive(repositoryId.value);
+    const all = await this.repositories.findAll();
+    const repository = repositoryName
+      ? repositoryName.findIn(all)
+      : all.find(({ id, active }) => active && id === repositoryId?.value);
     if (!repository) {
       throw new BoardRepositoryNotFoundException({
-        repositoryId: repositoryId.value,
+        repository: repositoryId?.value ?? "",
       });
     }
-    const created = await this.github.create(repository.url, {
-      type: type.value,
-      title: title.value,
-      description: description.value,
-    });
+    const created = await this.github.create(
+      repository.url,
+      {
+        type: type.value,
+        title: title.value,
+        description: description.value,
+      },
+      author.value,
+    );
     // The id that the worker will give to it.
-    const id = `${repositoryId.value}/issue/${created.number}`;
+    const id = `${repository.id}/issue/${created.number}`;
     try {
       await this.issues.saveCreation({
         ...created,
         issueId: id,
-        repositoryId: repositoryId.value,
+        repositoryId: repository.id,
         createdAt: this.clock.now(),
       });
     } catch (error) {

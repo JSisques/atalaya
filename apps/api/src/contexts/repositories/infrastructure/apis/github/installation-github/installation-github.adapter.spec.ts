@@ -2,19 +2,22 @@ import { generateKeyPairSync } from "node:crypto";
 import { inspect } from "node:util";
 import { jwtVerify } from "jose";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GithubAppNotConnectedException } from "@/contexts/repositories/domain/exceptions/github-app-not-connected/github-app-not-connected.exception";
-import { GithubUnavailableException } from "@/contexts/repositories/domain/exceptions/github-unavailable/github-unavailable.exception";
+import { GithubApp } from "@/core/github/github-app";
+import { GithubAppNotConnectedException } from "@/core/github/github-app-not-connected.exception";
+import { GithubUnavailableException } from "@/core/github/github-unavailable.exception";
 import { InstallationGithubAdapter } from "./installation-github.adapter";
 
 const { publicKey, privateKey } = generateKeyPairSync("rsa", {
   modulusLength: 2048,
 });
-const adapter = new InstallationGithubAdapter({
-  appId: "123",
-  privateKey,
-  apiUrl: "https://github.example",
-  url: "https://github.example",
-});
+const adapter = new InstallationGithubAdapter(
+  new GithubApp({
+    appId: "123",
+    privateKey,
+    apiUrl: "https://github.example",
+    url: "https://github.example",
+  }),
+);
 const TOKEN = "ghs_installationToken";
 
 const repository = (id: number) => ({

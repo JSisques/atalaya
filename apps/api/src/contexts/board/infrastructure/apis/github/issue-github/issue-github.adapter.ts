@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { z } from "zod";
 import { GITHUB_CONFIG_TOKEN } from "@/core/config/github-config-token.constants";
 import type { IGithubConfig } from "@/core/config/github-config";
+import { GithubApp } from "@/core/github/github-app";
 import { GithubSignInRequiredException } from "@/core/session/github-sign-in-required.exception";
 import { GithubTokenStore } from "@/core/session/github-token-store";
 import { ProviderUnavailableException } from "@/core/session/provider-unavailable.exception";
@@ -11,6 +12,7 @@ import type {
   IGithubIssuePortResult,
   IGithubIssuePortTarget,
 } from "@/contexts/board/application/ports/github-issue/github-issue.port";
+import { BoardAuthorEnum } from "@/contexts/board/domain/enums/board-author/board-author.enum";
 import { BoardCloseReasonEnum } from "@/contexts/board/domain/enums/board-close-reason/board-close-reason.enum";
 import { BoardColumnEnum } from "@/contexts/board/domain/enums/board-column/board-column.enum";
 import { BoardIssueTypeEnum } from "@/contexts/board/domain/enums/board-issue-type/board-issue-type.enum";
@@ -145,11 +147,15 @@ const issueSchema = z.object({
   state_reason: z.string().nullish(),
 });
 
-/** Reads and writes issues with the token of the owner. Nothing is retried. */
+/**
+ * Writes issues with the token of their author, and reads them with the one of the
+ * owner. Nothing is retried.
+ */
 @Injectable()
 export class IssueGithubAdapter implements IGithubIssuePort {
   constructor(
     private readonly tokens: GithubTokenStore,
+    private readonly app: GithubApp,
     @Inject(GITHUB_CONFIG_TOKEN) private readonly config: IGithubConfig,
   ) {}
 
@@ -157,6 +163,7 @@ export class IssueGithubAdapter implements IGithubIssuePort {
   async move(
     issue: IGithubIssuePortTarget,
     column: BoardColumnEnum,
+    author: BoardAuthorEnum,
   ): Promise<IGithubIssuePortResult> {
     const path = issuePath(issue);
     const asked = STATUSES[column];
@@ -166,6 +173,7 @@ export class IssueGithubAdapter implements IGithubIssuePort {
       { status: asked.name },
       issueSchema,
       MOVE_ERRORS,
+      author,
     );
     if (status?.id !== asked.id) {
       throw new GithubMoveRejectedException({
@@ -185,6 +193,7 @@ export class IssueGithubAdapter implements IGithubIssuePort {
   async create(
     repositoryUrl: string,
     { type, title, description }: Parameters<IGithubIssuePort["create"]>[1],
+    author: BoardAuthorEnum,
   ): Promise<IGithubIssuePortCreated> {
     const { owner, repo } = repositoryOf(repositoryUrl);
     const created = await this.send(
@@ -193,6 +202,7 @@ export class IssueGithubAdapter implements IGithubIssuePort {
       { title, body: description, labels: [LABELS[type]] },
       createdSchema,
       POST_ERRORS,
+      author,
     );
     return {
       number: created.number,
@@ -207,6 +217,7 @@ export class IssueGithubAdapter implements IGithubIssuePort {
   edit(
     issue: IGithubIssuePortTarget,
     { title, description }: Parameters<IGithubIssuePort["edit"]>[1],
+    author: BoardAuthorEnum,
   ): Promise<{ title: string }> {
     return this.send(
       "PATCH",
@@ -215,16 +226,22 @@ export class IssueGithubAdapter implements IGithubIssuePort {
       { title, body: description },
       z.object({ title: z.string() }),
       ISSUE_ERRORS,
+      author,
     );
   }
 
-  async comment(issue: IGithubIssuePortTarget, body: string): Promise<void> {
+  async comment(
+    issue: IGithubIssuePortTarget,
+    body: string,
+    author: BoardAuthorEnum,
+  ): Promise<void> {
     await this.send(
       "POST",
       `${issuePath(issue)}/comments`,
       { body },
       z.object({ id: z.int() }),
       POST_ERRORS,
+      author,
     );
   }
 
@@ -241,6 +258,7 @@ export class IssueGithubAdapter implements IGithubIssuePort {
       },
       graphqlSchema,
       ISSUE_ERRORS,
+      BoardAuthorEnum.OWNER,
     );
     const issue = "data" in answer ? answer.data.repository?.issue : undefined;
     if (!issue) {
@@ -266,8 +284,12 @@ export class IssueGithubAdapter implements IGithubIssuePort {
     body: object,
     schema: z.ZodType<T>,
     errors: IErrors,
+    author: BoardAuthorEnum,
   ): Promise<T> {
-    const token = await this.accessToken(errors);
+    const token =
+      author === BoardAuthorEnum.APP
+        ? await this.appToken(errors)
+        : await this.ownerToken(errors);
     let status: number;
     let text: string;
     try {
@@ -290,6 +312,10 @@ export class IssueGithubAdapter implements IGithubIssuePort {
     }
     const answered = `GitHub answered ${status} to ${method} ${path}`;
     if (status === 401) {
+      // Nobody can sign in as the App.
+      if (author === BoardAuthorEnum.APP) {
+        throw errors.failed(new Error(answered));
+      }
       throw new GithubSignInRequiredException(new Error(answered));
     }
     if (status === 429) throw errors.failed(new Error(answered));
@@ -311,7 +337,16 @@ export class IssueGithubAdapter implements IGithubIssuePort {
     return parsed.data;
   }
 
-  private async accessToken(errors: IErrors): Promise<string> {
+  private async appToken(errors: IErrors): Promise<string> {
+    try {
+      return await this.app.installationToken();
+    } catch (cause) {
+      // Nothing was sent.
+      throw errors.failed(cause);
+    }
+  }
+
+  private async ownerToken(errors: IErrors): Promise<string> {
     try {
       return await this.tokens.accessToken();
     } catch (error) {

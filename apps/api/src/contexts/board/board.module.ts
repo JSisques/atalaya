@@ -1,6 +1,7 @@
 import { HttpErrorsModule } from "@jsisques/nestjs-kit/http";
 import { MikroOrmModule } from "@mikro-orm/nestjs";
 import { Module } from "@nestjs/common";
+import { GithubAppModule } from "@/core/github/github-app.module";
 import { SessionModule } from "@/core/session/session.module";
 import { BoardItemMoveHandler } from "@/contexts/board/application/commands/board-item-move/board-item-move.handler";
 import { GITHUB_ISSUE_PORT_TOKEN } from "@/contexts/board/application/ports/github-issue/github-issue.port";
@@ -29,9 +30,15 @@ import { BoardIssueWriteMikroOrmRepository } from "@/contexts/board/infrastructu
 import { BoardIssueController } from "@/contexts/board/transport/rest/controllers/board-issue/board-issue.controller";
 import { BoardIssueRestMapper } from "@/contexts/board/transport/rest/mappers/board-issue-rest/board-issue-rest.mapper";
 import { BoardItemMcpMapper } from "@/contexts/board/transport/mcp/mappers/board-item-mcp/board-item-mcp.mapper";
+import { BoardIssueMcpMapper } from "@/contexts/board/transport/mcp/mappers/board-issue-mcp/board-issue-mcp.mapper";
 import { BoardItemCountByColumnTool } from "@/contexts/board/transport/mcp/tools/board-item-count-by-column/board-item-count-by-column.tool";
 import { BoardItemFindIssuesTool } from "@/contexts/board/transport/mcp/tools/board-item-find-issues/board-item-find-issues.tool";
 import { BoardItemFindPullRequestsTool } from "@/contexts/board/transport/mcp/tools/board-item-find-pull-requests/board-item-find-pull-requests.tool";
+import { BoardItemCreateTool } from "@/contexts/board/transport/mcp/tools/board-item-create/board-item-create.tool";
+import { BoardItemEditTool } from "@/contexts/board/transport/mcp/tools/board-item-edit/board-item-edit.tool";
+import { BoardItemCommentTool } from "@/contexts/board/transport/mcp/tools/board-item-comment/board-item-comment.tool";
+import { BoardItemMoveTool } from "@/contexts/board/transport/mcp/tools/board-item-move/board-item-move.tool";
+import { BoardItemCloseTool } from "@/contexts/board/transport/mcp/tools/board-item-close/board-item-close.tool";
 
 const INFRASTRUCTURE_ENTITIES = [
   BoardIssueEntity,
@@ -85,11 +92,14 @@ const INFRASTRUCTURE_MODULES = [
 const CORE_MODULES = [
   // It gives the token of the owner.
   SessionModule,
+  // And this one, the token of the App.
+  GithubAppModule,
   HttpErrorsModule.forFeature({
     BOARD_ITEM_NOT_FOUND: 404,
     GITHUB_MOVE_REJECTED: 422,
     GITHUB_MOVE_FAILED: 503,
     BOARD_REPOSITORY_NOT_FOUND: 404,
+    BOARD_REPOSITORY_AMBIGUOUS: 409,
     GITHUB_ISSUE_REJECTED: 422,
     GITHUB_ISSUE_FAILED: 503,
     GITHUB_ISSUE_UNCONFIRMED: 503,
@@ -100,12 +110,17 @@ const REST_CONTROLLERS = [BoardItemController, BoardIssueController];
 
 const REST_PROVIDERS = [BoardItemRestMapper, BoardIssueRestMapper];
 
-const MCP_PROVIDERS = [BoardItemMcpMapper];
+const MCP_PROVIDERS = [BoardItemMcpMapper, BoardIssueMcpMapper];
 
 const MCP_TOOLS = [
   BoardItemCountByColumnTool,
   BoardItemFindIssuesTool,
   BoardItemFindPullRequestsTool,
+  BoardItemCreateTool,
+  BoardItemEditTool,
+  BoardItemCommentTool,
+  BoardItemMoveTool,
+  BoardItemCloseTool,
 ];
 
 @Module({

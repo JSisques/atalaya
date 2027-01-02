@@ -68,6 +68,8 @@ export async function startFakeGithub() {
     hangs: false,
     /** The paths that were asked for. */
     requests: [] as string[],
+    /** The tokens of the installation that it gave. */
+    installationTokens: [] as string[],
     /** The user tokens that it gave. */
     userTokens: [] as string[],
     /** Seconds that a user token lasts. Null: the App has expiration off. */
@@ -160,7 +162,7 @@ export async function startFakeGithub() {
     path: string,
     token: string,
   ): Promise<[number, object]> => {
-    if (!users.has(token)) return [401, {}];
+    if (!users.has(token) && !tokens.has(token)) return [401, {}];
     const body = JSON.parse(await text(request)) as {
       status?: string;
       title?: string;
@@ -190,7 +192,7 @@ export async function startFakeGithub() {
     path: string,
     token: string,
   ): Promise<[number, object]> => {
-    if (!users.has(token)) return [401, {}];
+    if (!users.has(token) && !tokens.has(token)) return [401, {}];
     const body = JSON.parse(await text(request)) as { title: string };
     if (path === "/graphql") {
       github.queries.push((body as { variables?: unknown }).variables);
@@ -278,6 +280,7 @@ export async function startFakeGithub() {
     ) {
       const token = `ghs_${randomUUID()}`;
       tokens.add(token);
+      github.installationTokens.push(token);
       return [201, { token }];
     }
     return [404, {}];

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { BoardAuthorEnum } from "@/contexts/board/domain/enums/board-author/board-author.enum";
 import { PaginatedResult } from "@jsisques/ddd-kit/domain";
 import type { ICommandBus, IQueryBus } from "@jsisques/ddd-kit/application";
 import { BoardItemMoveCommand } from "@/contexts/board/application/commands/board-item-move/board-item-move.command";
@@ -33,6 +34,7 @@ describe("BoardItemController", () => {
 
     expect(dispatch.mock.calls[0]![0]).toBeInstanceOf(BoardItemMoveCommand);
     expect(dispatch.mock.calls[0]![0]).toMatchObject({
+      author: { value: BoardAuthorEnum.OWNER },
       itemId: { value: "1" },
       column: { value: "done" },
     });

@@ -92,8 +92,10 @@ set in GitHub, and from the repositories of its installation. The App is private
 so it has one installation at most.
 
 To [move a card](#move-a-card) and to [work with issues](#work-with-issues), the
-App needs the repository permission **Issues** set to read and write. The API
-does both with the token of the owner, not with the one of the installation.
+App needs the repository permission **Issues** set to read and write. The web app
+does both with the token of the owner, and the [MCP](#mcp) with the one of the
+installation, so GitHub shows who did it
+([ADR-0004](../../docs/decisions/0004-people-and-ais-write-with-different-identities.md)).
 
 The App is also how the owner [signs in](#authentication). In its settings:
 
@@ -401,7 +403,7 @@ A JSON body can have 512 kB, and a longer one is answered 413.
 
 ### MCP
 
-It lets an AI read the board. It has a token of its own, `MCP_TOKEN`, and answers
+It lets an AI read the board and work with its issues. It has a token of its own, `MCP_TOKEN`, and answers
 401 to a request without it, also to one with an [access token](#authentication).
 That token opens nothing else. While the variable is unset, it rejects everyone.
 
@@ -411,7 +413,7 @@ That token opens nothing else. While the variable is unset, it rejects everyone.
 | `board-item-find-issues`        | The issues, with their column, their status in GitHub and the pull requests that close them     |
 | `board-item-find-pull-requests` | The pull requests, with their state and the issues that they close. The release one is left out |
 
-They need the permission `board.read` and do not call GitHub. They see what the
+These need the permission `board.read` and do not call GitHub. They see what the
 board has: a closed issue, for 14 days, and a pull request, while it is open or
 closes one of those issues. They have the filters of the board of the web app, all
 of them optional:
@@ -424,6 +426,34 @@ of them optional:
 
 A pull request that closes an issue has no card, so the filters look at the issue,
 and the answer only names the issues that match.
+
+These need the permission `board.write` and change GitHub at once, with no
+confirmation. GitHub shows the App as the author, and the owner does not need to be
+signed in. None of them deletes anything.
+
+| Tool                 | What it does                                                             | Input                                             |
+| -------------------- | ------------------------------------------------------------------------ | ------------------------------------------------- |
+| `board-item-create`  | Creates an issue, and answers its `id`, `project` and `number`           | `repositoryName`, `type`, `title`, `description?` |
+| `board-item-edit`    | Changes the title, or the whole description, which cannot be left empty  | `id`, `title?`, `description?`                    |
+| `board-item-comment` | Comments an issue                                                        | `id`, `body`                                      |
+| `board-item-move`    | [Moves](#move-a-card) an issue to a column, which can close or reopen it | `id`, `column`                                    |
+| `board-item-close`   | Closes an issue as completed, as a move to `done`                        | `id`                                              |
+
+The `id` is the one that `board-item-find-issues` gives. The values have the rules
+of [Work with issues](#work-with-issues), and the errors have the same codes, but
+the App never gets `GITHUB_SIGN_IN_REQUIRED`: when it has no installation or GitHub
+refuses it, the answer is `GITHUB_ISSUE_FAILED` or `GITHUB_MOVE_FAILED`.
+
+A `repositoryName` has no owner and can be approximate. The API takes the active
+repository with that name; else the one with the same letters, as `dddkit` for
+`ddd-kit`; else the one that has every word, as `nest kit` for `nestjs-kit`. It
+creates nothing in these cases:
+
+| Code                         | Status | When                                                                     |
+| ---------------------------- | ------ | ------------------------------------------------------------------------ |
+| `INVALID_REQUEST`            | 400    | There is no `repositoryName`                                             |
+| `BOARD_REPOSITORY_AMBIGUOUS` | 409    | It can be several repositories. The message has their names              |
+| `BOARD_REPOSITORY_NOT_FOUND` | 404    | No active repository is like it, or the one with that name is not active |
 
 #### Connect a client
 
@@ -504,7 +534,8 @@ The API then gives its own:
 | 401    | No token, or one that is not valid     |
 | 403    | Without the permission of an operation |
 
-The [MCP](#mcp) takes none of these, but its own token, and acts as the owner.
+The [MCP](#mcp) takes none of these, but its own token, and has the permissions of
+the owner.
 
 Checking a token does not call GitHub. Changing `AUTH_OWNER_ID` ends the access
 tokens and the sessions of the former owner. Over MCP, a missing permission is a

@@ -1,5 +1,6 @@
 import { inspect } from "node:util";
 import { describe, expect, it, vi } from "vitest";
+import { BoardAuthorEnum } from "@/contexts/board/domain/enums/board-author/board-author.enum";
 import { BoardItemNotFoundException } from "@/contexts/board/domain/exceptions/board-item-not-found/board-item-not-found.exception";
 import { GithubIssueFailedException } from "@/contexts/board/domain/exceptions/github-issue-failed/github-issue-failed.exception";
 import { BoardItemEditCommand } from "./board-item-edit.command";
@@ -24,7 +25,7 @@ function setUp(found = issue) {
   return { handler, github, issues };
 }
 const edit = (fields: { title?: string; description?: string }, id = "1") =>
-  new BoardItemEditCommand({ id, ...fields });
+  new BoardItemEditCommand({ author: BoardAuthorEnum.APP, id, ...fields });
 
 describe("BoardItemEditHandler", () => {
   it("sends the new title, and keeps it over what the worker said", async () => {
@@ -34,7 +35,11 @@ describe("BoardItemEditHandler", () => {
       { id: "1" },
     );
 
-    expect(github.edit).toHaveBeenCalledWith(issue, { title: "second" });
+    expect(github.edit).toHaveBeenCalledWith(
+      issue,
+      { title: "second" },
+      BoardAuthorEnum.APP,
+    );
     expect(issues.saveRename).toHaveBeenCalledWith({
       issueId: "1",
       title: "answered",
@@ -48,7 +53,11 @@ describe("BoardItemEditHandler", () => {
 
     await handler.execute(edit({ description: "" }));
 
-    expect(github.edit).toHaveBeenCalledWith(issue, { description: "" });
+    expect(github.edit).toHaveBeenCalledWith(
+      issue,
+      { description: "" },
+      BoardAuthorEnum.APP,
+    );
     expect(issues.saveRename).not.toHaveBeenCalled();
   });
 

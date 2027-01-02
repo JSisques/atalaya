@@ -1,6 +1,7 @@
 import type { ICommandBus, IQueryBus } from "@jsisques/ddd-kit/application";
 import { PaginatedResult } from "@jsisques/ddd-kit/domain";
 import { describe, expect, it, vi } from "vitest";
+import { BoardAuthorEnum } from "@/contexts/board/domain/enums/board-author/board-author.enum";
 import { BoardItemCommentCommand } from "@/contexts/board/application/commands/board-item-comment/board-item-comment.command";
 import { BoardItemCreateCommand } from "@/contexts/board/application/commands/board-item-create/board-item-create.command";
 import { BoardItemEditCommand } from "@/contexts/board/application/commands/board-item-edit/board-item-edit.command";
@@ -39,6 +40,9 @@ describe("BoardIssueController", () => {
     ).resolves.toEqual({ id: "1", project: "sample-app", number: 2 });
 
     expect(dispatch.mock.calls[0]![0]).toBeInstanceOf(BoardItemCreateCommand);
+    expect(dispatch.mock.calls[0]![0]).toMatchObject({
+      author: { value: BoardAuthorEnum.OWNER },
+    });
   });
 
   it("edits and comments", async () => {
@@ -49,6 +53,9 @@ describe("BoardIssueController", () => {
 
     expect(dispatch.mock.calls[0]![0]).toBeInstanceOf(BoardItemEditCommand);
     expect(dispatch.mock.calls[1]![0]).toBeInstanceOf(BoardItemCommentCommand);
+    for (const [sent] of dispatch.mock.calls) {
+      expect(sent).toMatchObject({ author: { value: BoardAuthorEnum.OWNER } });
+    }
   });
 
   it("asks for the detail", async () => {

@@ -1,3 +1,4 @@
+import type { BoardAuthorEnum } from "@/contexts/board/domain/enums/board-author/board-author.enum";
 import type { BoardColumnEnum } from "@/contexts/board/domain/enums/board-column/board-column.enum";
 import type { BoardIssueTypeEnum } from "@/contexts/board/domain/enums/board-issue-type/board-issue-type.enum";
 import type { IBoardIssueCreation } from "@/contexts/board/domain/interfaces/board-issue-creation/board-issue-creation.interface";
@@ -25,25 +26,32 @@ export type IGithubIssuePortCreated = Pick<
   "number" | "title" | "url" | "openedAt" | "statusId" | "statusName"
 >;
 
-/** Reads and writes issues as the owner. */
+/** Writes issues as the author that it is given, and reads them as the owner. */
 export interface IGithubIssuePort {
   move(
     issue: IGithubIssuePortTarget,
     column: BoardColumnEnum,
+    author: BoardAuthorEnum,
   ): Promise<IGithubIssuePortResult>;
 
   create(
     repositoryUrl: string,
     issue: { type: BoardIssueTypeEnum; title: string; description: string },
+    author: BoardAuthorEnum,
   ): Promise<IGithubIssuePortCreated>;
 
   /** Changes only what is given, and gives the title that it has after. */
   edit(
     issue: IGithubIssuePortTarget,
     changes: { title?: string; description?: string },
+    author: BoardAuthorEnum,
   ): Promise<{ title: string }>;
 
-  comment(issue: IGithubIssuePortTarget, body: string): Promise<void>;
+  comment(
+    issue: IGithubIssuePortTarget,
+    body: string,
+    author: BoardAuthorEnum,
+  ): Promise<void>;
 
   findDetail(
     issue: IGithubIssuePortTarget,
