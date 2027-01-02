@@ -16,16 +16,38 @@ import { BoardMapper } from "@/contexts/board/infrastructure/persistence/mikro-o
 import { BoardReadMikroOrmRepository } from "@/contexts/board/infrastructure/persistence/mikro-orm/repositories/board-read-mikro-orm/board-read-mikro-orm.repository";
 import { BoardItemRestMapper } from "@/contexts/board/transport/rest/mappers/board-item-rest/board-item-rest.mapper";
 import { BoardItemController } from "@/contexts/board/transport/rest/controllers/board-item/board-item.controller";
+import { BoardItemCommentHandler } from "@/contexts/board/application/commands/board-item-comment/board-item-comment.handler";
+import { BoardItemCreateHandler } from "@/contexts/board/application/commands/board-item-create/board-item-create.handler";
+import { BoardItemEditHandler } from "@/contexts/board/application/commands/board-item-edit/board-item-edit.handler";
+import { REPOSITORY_CATALOG_PORT_TOKEN } from "@/contexts/board/application/ports/repository-catalog/repository-catalog.port";
+import { BoardIssueDetailFindByIdHandler } from "@/contexts/board/application/queries/board-issue-detail-find-by-id/board-issue-detail-find-by-id.handler";
+import { BOARD_ISSUE_WRITE_REPOSITORY_TOKEN } from "@/contexts/board/domain/repositories/board-issue-write/board-issue-write.repository";
+import { RepositoryCatalogAdapter } from "@/contexts/board/infrastructure/contexts/repositories/repository-catalog/repository-catalog.adapter";
+import { IssueCreationEntity } from "@/contexts/board/infrastructure/persistence/mikro-orm/entities/issue-creation/issue-creation.entity";
+import { IssueRenameEntity } from "@/contexts/board/infrastructure/persistence/mikro-orm/entities/issue-rename/issue-rename.entity";
+import { BoardIssueWriteMikroOrmRepository } from "@/contexts/board/infrastructure/persistence/mikro-orm/repositories/board-issue-write-mikro-orm/board-issue-write-mikro-orm.repository";
+import { BoardIssueController } from "@/contexts/board/transport/rest/controllers/board-issue/board-issue.controller";
+import { BoardIssueRestMapper } from "@/contexts/board/transport/rest/mappers/board-issue-rest/board-issue-rest.mapper";
 
 const INFRASTRUCTURE_ENTITIES = [
   BoardIssueEntity,
   BoardPullRequestEntity,
   IssueMoveEntity,
+  IssueCreationEntity,
+  IssueRenameEntity,
 ];
 
-const COMMAND_HANDLERS = [BoardItemMoveHandler];
+const COMMAND_HANDLERS = [
+  BoardItemMoveHandler,
+  BoardItemCreateHandler,
+  BoardItemEditHandler,
+  BoardItemCommentHandler,
+];
 
-const QUERY_HANDLERS = [BoardItemFindAllHandler];
+const QUERY_HANDLERS = [
+  BoardItemFindAllHandler,
+  BoardIssueDetailFindByIdHandler,
+];
 
 const INFRASTRUCTURE_MAPPERS = [BoardMapper];
 
@@ -38,10 +60,18 @@ const INFRASTRUCTURE_REPOSITORIES = [
     provide: BOARD_MOVE_WRITE_REPOSITORY_TOKEN,
     useClass: BoardMoveWriteMikroOrmRepository,
   },
+  {
+    provide: BOARD_ISSUE_WRITE_REPOSITORY_TOKEN,
+    useClass: BoardIssueWriteMikroOrmRepository,
+  },
 ];
 
 const INFRASTRUCTURE_ADAPTERS = [
   { provide: GITHUB_ISSUE_PORT_TOKEN, useClass: IssueGithubAdapter },
+  {
+    provide: REPOSITORY_CATALOG_PORT_TOKEN,
+    useClass: RepositoryCatalogAdapter,
+  },
 ];
 
 const INFRASTRUCTURE_MODULES = [
@@ -55,12 +85,16 @@ const CORE_MODULES = [
     BOARD_ITEM_NOT_FOUND: 404,
     GITHUB_MOVE_REJECTED: 422,
     GITHUB_MOVE_FAILED: 503,
+    BOARD_REPOSITORY_NOT_FOUND: 404,
+    GITHUB_ISSUE_REJECTED: 422,
+    GITHUB_ISSUE_FAILED: 503,
+    GITHUB_ISSUE_UNCONFIRMED: 503,
   }),
 ];
 
-const REST_CONTROLLERS = [BoardItemController];
+const REST_CONTROLLERS = [BoardItemController, BoardIssueController];
 
-const REST_PROVIDERS = [BoardItemRestMapper];
+const REST_PROVIDERS = [BoardItemRestMapper, BoardIssueRestMapper];
 
 @Module({
   imports: [...INFRASTRUCTURE_MODULES, ...CORE_MODULES],

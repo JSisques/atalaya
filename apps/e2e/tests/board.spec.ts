@@ -41,6 +41,20 @@ const MOVE_ROWS = `
 const MOVE_RESET =
   "delete from issue_move where issue_id = 'e2e-move-accepted';";
 
+const ISSUES_ROWS = `
+  insert into issue (id, repository_id, number, title, url, opened_at, status_id,
+    status_name, labels, assignees, blocked_by, pull_requests, referenced_by)
+  values ('900005/issue/1', '900005', 1, 'A locked issue',
+    'https://github.example/acme/e2e-issues/issues/1', now(), '2', 'Backlog',
+    '{}', '{}', '{}', '{}', '{}')
+  on conflict (id) do nothing;
+`;
+
+// Of another run, as the fake GitHub counts from the start again.
+const ISSUES_RESET = ["issue_creation", "issue_rename", "issue_move"]
+  .map((table) => `delete from ${table} where issue_id like '900005/issue/%';`)
+  .join("\n");
+
 /** Stores the rows, signs in, and opens the board with only that project. */
 async function openBoard(page: Page, project: string, rows: string) {
   execFileSync(
@@ -82,7 +96,7 @@ test("shows the board of a project, and keeps its filter", async ({ page }) => {
   const started = column("In progress").getByRole("listitem");
   await expect(started).toHaveCount(1);
   await expect(
-    started.getByRole("link", { name: /^A started issue/ }),
+    started.getByRole("button", { name: "A started issue", exact: true }),
   ).toBeVisible();
   await expect(started.getByRole("link", { name: /^#3 open/ })).toHaveAttribute(
     "href",
@@ -137,4 +151,94 @@ test("puts the card back when GitHub rejects the move", async ({ page }) => {
   );
   await expect(column("In progress")).toContainText("A stuck issue");
   await expect(column("Done")).not.toContainText("A stuck issue");
+});
+
+test("creates, edits, comments and closes an issue", async ({ page }) => {
+  await openBoard(page, "e2e-issues", ISSUES_RESET + ISSUES_ROWS);
+  const column = columnOf(page);
+
+  await page.getByRole("button", { name: "New issue", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "New issue" });
+  await dialog.getByRole("combobox", { name: "Type" }).selectOption("Bug");
+  await dialog.getByRole("textbox", { name: "Title" }).fill("A new issue");
+  await dialog
+    .getByRole("textbox", { name: "Description" })
+    .fill("First line\n<b>Second</b> line");
+  // Without a repository there is no issue.
+  await dialog.getByRole("combobox", { name: "Repository" }).selectOption("");
+  await dialog.getByRole("button", { name: "Create issue" }).click();
+  await expect(dialog).toBeVisible();
+  await dialog
+    .getByRole("combobox", { name: "Repository" })
+    .selectOption("e2e-issues");
+  await dialog.getByRole("button", { name: "Create issue" }).click();
+
+  await expect(page.getByText("Issue created")).toBeVisible();
+  await expect(dialog).toBeHidden();
+  // From the API: the worker did not read GitHub.
+  await page.reload();
+  await expect(column("Backlog")).toContainText("A new issue");
+
+  await page.getByRole("button", { name: "A new issue", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "A new issue" });
+  await expect(panel).toContainText("<b>Second</b> line");
+  await expect(panel).toContainText("Labels: bug");
+  await panel.getByRole("button", { name: "Edit" }).click();
+  await panel.getByRole("textbox", { name: "Title" }).fill("An edited issue");
+  await panel.getByRole("textbox", { name: "Description" }).fill("Edited text");
+  await panel.getByRole("button", { name: "Save" }).click();
+
+  const edited = page.getByRole("dialog", { name: "An edited issue" });
+  await expect(edited).toContainText("Edited text");
+  await edited.getByRole("textbox", { name: "New comment" }).fill("A comment");
+  await edited.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(edited.getByText("A comment", { exact: true })).toBeVisible();
+  await expect(edited).toContainText("the-owner");
+  await expect(
+    edited.getByRole("textbox", { name: "New comment" }),
+  ).toHaveValue("");
+
+  await edited.getByRole("button", { name: "Close as completed" }).click();
+  await expect(page.getByText("Moved to Done")).toBeVisible();
+  await page.reload();
+  await expect(column("Done")).toContainText("An edited issue");
+});
+
+test("keeps what was typed when GitHub rejects it", async ({ page }) => {
+  await openBoard(page, "e2e-issues", ISSUES_ROWS);
+
+  await page.getByRole("button", { name: "New issue", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "New issue" });
+  const title = dialog.getByRole("textbox", { name: "Title" });
+  const description = dialog.getByRole("textbox", { name: "Description" });
+  await dialog
+    .getByRole("combobox", { name: "Repository" })
+    .selectOption("e2e-issues");
+  await title.fill("A rejected issue");
+  await description.fill("A long text");
+  await dialog.getByRole("button", { name: "Create issue" }).click();
+
+  await expect(dialog.getByRole("alert")).toContainText(
+    "GitHub does not allow this change.",
+  );
+  await expect(title).toHaveValue("A rejected issue");
+  await expect(description).toHaveValue("A long text");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+
+  await page
+    .getByRole("button", { name: "A locked issue", exact: true })
+    .click();
+  const panel = page.getByRole("dialog", { name: "A locked issue" });
+  const comment = panel.getByRole("textbox", { name: "New comment" });
+  await comment.fill("A rejected comment");
+  await panel.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await expect(comment).toHaveValue("A rejected comment");
+
+  await panel.getByRole("button", { name: "Edit" }).click();
+  const newTitle = panel.getByRole("textbox", { name: "Title" });
+  await newTitle.fill("A rejected title");
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel.getByRole("alert").first()).toBeVisible();
+  await expect(newTitle).toHaveValue("A rejected title");
 });

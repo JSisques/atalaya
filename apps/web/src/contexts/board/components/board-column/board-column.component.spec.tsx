@@ -24,6 +24,7 @@ const item = {
 
 const moves = {
   onMove: () => {},
+  onOpen: () => {},
   onDropCard: () => {},
   focused: { current: null },
   onHiddenFocus: () => {},
@@ -45,8 +46,10 @@ describe("BoardColumn", () => {
     expect(screen.getByRole("heading", { name: "Done 1" })).toBeDefined();
     expect(within(region).getByRole("list")).toBeDefined();
     expect(within(region).getAllByRole("listitem")).toHaveLength(1);
-    // The column scrolls: the keyboard reaches it through the links.
-    expect(within(region).getByRole("link")).toBeDefined();
+    // The column scrolls: the keyboard reaches it through the titles.
+    expect(
+      within(region).getByRole("button", { name: "Add Badge" }),
+    ).toBeDefined();
   });
 
   it("says that it is empty, and hides on mobile if it is not chosen", () => {

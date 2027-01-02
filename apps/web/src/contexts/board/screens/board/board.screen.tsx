@@ -16,6 +16,8 @@ import { ErrorMessage } from "@/shared/components/error-message/error-message.co
 import { useListUrl } from "@/shared/hooks/use-list-url/use-list-url.hook";
 import type { BoardItemRestResponseDto } from "@/core/api/api.types";
 import { BoardColumn } from "@/contexts/board/components/board-column/board-column.component";
+import { BoardIssueNew } from "@/contexts/board/components/board-issue-new/board-issue-new.component";
+import { BoardIssuePanel } from "@/contexts/board/components/board-issue-panel/board-issue-panel.component";
 import { useBoard } from "@/contexts/board/hooks/use-board/use-board.hook";
 import { useBoardMove } from "@/contexts/board/hooks/use-board-move/use-board-move.hook";
 import { boardColumns } from "@/contexts/board/utils/board-columns/board-columns.util";
@@ -42,6 +44,9 @@ export function BoardScreen() {
     useState<BoardItemRestResponseDto["column"]>("in-progress");
   const searchInput = useRef<HTMLInputElement>(null);
   const move = useBoardMove();
+  const [openId, setOpenId] = useState<string>();
+  // Read when the panel closes, which is after `openId` is empty.
+  const openedId = useRef<string>(undefined);
   const focusedCard = useRef<string>(null);
   const chosenColumn = useRef<HTMLInputElement>(null);
   const focusChosenColumn = useCallback(
@@ -75,6 +80,26 @@ export function BoardScreen() {
     column: BoardItemRestResponseDto["column"],
   ) => {
     if (item.column !== column) move.mutate({ item, column });
+  };
+
+  const openItem = data?.items.find((item) => item.id === openId);
+  // Its card left the board, and the panel does not open alone if it returns.
+  if (openId && data && !openItem) setOpenId(undefined);
+
+  const open = (item: BoardItemRestResponseDto) => {
+    openedId.current = item.id;
+    setOpenId(item.id);
+  };
+  // The title of the card, which may be a new element in another column.
+  const closedFocus = () => {
+    const title = document.querySelector<HTMLElement>(
+      `[data-card="${openedId.current}"]`,
+    );
+    title?.focus();
+    // On mobile, its column may be hidden.
+    return title && document.activeElement !== title
+      ? chosenColumn.current
+      : title;
   };
 
   const body = () => {
@@ -229,6 +254,7 @@ export function BoardScreen() {
                   items={inColumn(column)}
                   shownOnMobile={mobileColumn === column}
                   onMove={moveCard}
+                  onOpen={open}
                   onDropCard={(id) => {
                     const item = data.items.find((each) => each.id === id);
                     if (item) moveCard(item, column);
@@ -246,9 +272,24 @@ export function BoardScreen() {
 
   return (
     // `data-fill` makes the root layout as high as the window.
-    <div data-fill className="flex flex-col gap-3 md:min-h-0 md:flex-1">
-      <h1 className="text-lg font-semibold">{t("board.title")}</h1>
+    // The padding keeps every column in reach beside the panel.
+    <div
+      data-fill
+      className={`flex flex-col gap-3 md:min-h-0 md:flex-1 ${openItem ? "md:pr-105" : ""}`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-lg font-semibold">{t("board.title")}</h1>
+        <BoardIssueNew project={project} />
+      </div>
       {body()}
+      {openItem && (
+        <BoardIssuePanel
+          item={openItem}
+          onMove={(column) => moveCard(openItem, column)}
+          onClose={() => setOpenId(undefined)}
+          finalFocus={closedFocus}
+        />
+      )}
     </div>
   );
 }

@@ -17,6 +17,8 @@ export interface IBoardIssue {
   status: string | null;
   /** Ids of pull requests, which may not have a row. */
   pullRequests: string[];
+  /** The title of the worker, or of the creation, without the rename. */
+  workerTitle: string;
   /**
    * What the worker read last, which the fields above may be ahead of after a
    * move.

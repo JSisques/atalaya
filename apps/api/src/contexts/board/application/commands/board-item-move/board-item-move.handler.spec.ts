@@ -23,6 +23,7 @@ const issue = (props: Partial<IBoardIssue> = {}): IBoardIssue => ({
   pullRequests: [],
   workerStatusId: "3",
   workerClosedAt: null,
+  workerTitle: "sample",
   ...props,
 });
 const moved = {
@@ -38,7 +39,9 @@ function setUp(found: IBoardIssue = issue()) {
     findIssue: vi.fn(async (id: string) => (id === found.id ? found : null)),
     save: vi.fn(),
   };
-  const handler = new BoardItemMoveHandler(github, moves, { now: () => now });
+  const handler = new BoardItemMoveHandler(github as never, moves, {
+    now: () => now,
+  });
   return { handler, github, moves };
 }
 const move = (column: BoardColumnEnum, id = issue().id) =>

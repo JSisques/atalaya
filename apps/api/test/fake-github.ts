@@ -37,6 +37,8 @@ const STATUSES = new Map([
 
 const text = async (request: IncomingMessage) => {
   let body = "";
+  // A character can be split between two chunks.
+  request.setEncoding("utf8");
   for await (const chunk of request) body += chunk;
   return body;
 };
@@ -76,6 +78,16 @@ export async function startFakeGithub() {
     patches: [] as { path: string; body: unknown; token: string }[],
     /** What it answers to a write to an issue, instead of doing it. */
     patchStatus: null as number | null,
+    /** The issues and comments that it took, with the credential of each one. */
+    posts: [] as { path: string; body: unknown; token: string }[],
+    /** What it answers to a new issue or comment, instead of making it. */
+    postStatus: null as number | null,
+    /** The number of the last issue that it made. */
+    issueNumber: 0,
+    /** The variables of the queries that it took. */
+    queries: [] as unknown[],
+    /** What it answers to a query. */
+    queryAnswer: { data: { repository: { issue: null } } } as object,
     /** As a repository with no statuses: it takes the write and ignores it. */
     ignoresStatus: false,
     repositories: [] as IFakeRepository[],
@@ -149,9 +161,15 @@ export async function startFakeGithub() {
     token: string,
   ): Promise<[number, object]> => {
     if (!users.has(token)) return [401, {}];
-    const body = JSON.parse(await text(request)) as { status: string };
+    const body = JSON.parse(await text(request)) as {
+      status?: string;
+      title?: string;
+    };
     github.patches.push({ path, body, token });
     if (github.patchStatus) return [github.patchStatus, {}];
+    if (body.status === undefined) {
+      return [200, { title: body.title ?? "the title that it had" }];
+    }
     const id = STATUSES.get(body.status);
     if (github.ignoresStatus || !id) {
       return [200, { status: null, closed_at: null, state_reason: null }];
@@ -163,6 +181,33 @@ export async function startFakeGithub() {
         status: { id, name: body.status },
         closed_at: done ? new Date().toISOString() : null,
         state_reason: done ? "completed" : "reopened",
+      },
+    ];
+  };
+
+  const post = async (
+    request: IncomingMessage,
+    path: string,
+    token: string,
+  ): Promise<[number, object]> => {
+    if (!users.has(token)) return [401, {}];
+    const body = JSON.parse(await text(request)) as { title: string };
+    if (path === "/graphql") {
+      github.queries.push((body as { variables?: unknown }).variables);
+      return [200, github.queryAnswer];
+    }
+    github.posts.push({ path, body, token });
+    if (github.postStatus) return [github.postStatus, {}];
+    if (path.endsWith("/comments")) return [201, { id: github.posts.length }];
+    const number = (github.issueNumber += 1);
+    return [
+      201,
+      {
+        number,
+        title: body.title,
+        html_url: `https://github.example${path.replace("/repos", "")}/${number}`,
+        created_at: new Date().toISOString(),
+        status: { id: 3, name: "Todo" },
       },
     ];
   };
@@ -195,6 +240,13 @@ export async function startFakeGithub() {
       /^\/repos\/[^/]+\/[^/]+\/issues\/\d+$/.test(pathname)
     ) {
       return patchIssue(request, pathname, credential);
+    }
+    if (
+      method === "POST" &&
+      (pathname === "/graphql" ||
+        /^\/repos\/[^/]+\/[^/]+\/issues(\/\d+\/comments)?$/.test(pathname))
+    ) {
+      return post(request, pathname, credential);
     }
     if (method === "GET" && pathname === "/user") {
       const id = users.get(credential);

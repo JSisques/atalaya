@@ -233,6 +233,111 @@ describe("OpenAPI document (e2e)", () => {
       .expect(204);
   });
 
+  it("describes the issues of the board and their errors", async () => {
+    const github = await testGithub();
+    // The id of a repository is the one of GitHub, a number.
+    const external = Math.floor(Math.random() * 1e12) + 1;
+    const repository = String(external);
+    const name = `openapi-issue-${external}`;
+    github.repositories = [fakeRepository(external, name, null)];
+    github.issueNumber = 1;
+    await app
+      .get(MikroORM)
+      .em.getConnection()
+      .execute(
+        `insert into tracked_repository (id, external_id, active, created_at, version)
+         values (?, ?, true, now(), 1)`,
+        [randomUUID(), repository],
+      );
+    const post = (endpoint: string) =>
+      http()
+        .post(`/v1/auth/${endpoint}`)
+        .set("origin", new URL(process.env["AUTH_REDIRECT_URI"]!).origin);
+    const started = await post("authorization");
+    const { url } = started.body as { url: string };
+    const signedInWith = await post("sign-in")
+      .set("cookie", String(started.headers["set-cookie"]).split(";")[0]!)
+      .send({
+        code: github.authorize(url),
+        state: new URL(url).searchParams.get("state"),
+      })
+      .expect(200);
+    const issues = "/v1/board/issues";
+    const detail = "/v1/board/issues/detail";
+    const comments = "/v1/board/comments";
+    const create = (repositoryId = repository) =>
+      http()
+        .post(issues)
+        .send({ repositoryId, type: "bug", title: "a", description: "" });
+
+    const created = await create();
+    expectDocumented(created, "post", issues, 201);
+    const { id } = created.body as { id: string };
+    expectDocumented(await create("1"), "post", issues, 404);
+    expectDocumented(await create(" "), "post", issues, 400);
+    github.postStatus = 422;
+    expectDocumented(await create(), "post", issues, 422);
+    github.postStatus = 500;
+    expectDocumented(await create(), "post", issues, 503);
+    expectDocumented(
+      await http().post(comments).send({ id, body: "a" }),
+      "post",
+      comments,
+      503,
+    );
+    github.postStatus = null;
+    await http().post(comments).send({ id, body: "a" }).expect(204);
+    await http().patch(issues).send({ id, title: "b" }).expect(204);
+    expectDocumented(
+      await http().patch(issues).send({ id }),
+      "patch",
+      issues,
+      400,
+    );
+    github.queryAnswer = {
+      data: {
+        repository: {
+          issue: {
+            title: "b",
+            body: null,
+            author: null,
+            comments: {
+              totalCount: 1,
+              nodes: [
+                {
+                  id: "IC_1",
+                  body: "a",
+                  createdAt: "2026-01-02T03:04:05Z",
+                  author: null,
+                },
+              ],
+            },
+          },
+        },
+      },
+    };
+    const read = (card: string) => http().get(detail).query({ id: card });
+    expectDocumented(await read(id), "get", detail, 200);
+    expectDocumented(await read("unknown"), "get", detail, 404);
+    for (const [route, method] of [
+      [issues, "patch"],
+      [comments, "post"],
+    ] as const) {
+      expect(document.paths[route]?.[method]?.responses).toHaveProperty("204");
+    }
+    expect(document.paths[detail]?.get?.parameters).toMatchObject([
+      { name: "id", in: "query", required: true },
+    ]);
+    const can = vi
+      .spyOn(app.get<IAuthorizer>(AUTHORIZER), "can")
+      .mockResolvedValue(false);
+    expectDocumented(await read(id), "get", detail, 403);
+    can.mockRestore();
+    await post("sign-out")
+      .set("cookie", String(signedInWith.headers["set-cookie"]).split(";")[0]!)
+      .expect(204);
+  });
+
   it("describes the board and its errors", async () => {
     const id = `openapi-board-${Math.floor(Math.random() * 1e12) + 1}`;
     const url = (kind: string) => `https://github.example/acme/${id}/${kind}/1`;

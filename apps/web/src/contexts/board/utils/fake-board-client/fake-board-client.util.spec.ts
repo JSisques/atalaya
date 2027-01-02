@@ -20,4 +20,29 @@ describe("fakeBoardClient", () => {
 
     expect(move).toHaveBeenCalledWith(body);
   });
+
+  it("gives the calls of an issue and of the repositories to their fakes", async () => {
+    const fake = vi.fn().mockResolvedValue("done");
+    const { http } = fakeBoardClient({
+      detail: fake,
+      create: fake,
+      edit: fake,
+      comment: fake,
+      repositories: fake,
+    });
+
+    await http!.get("/v1/board/issues/detail?id=1%2Fissue%2F2", {});
+    await http!.post("/v1/board/issues", { body: "create" });
+    await http!.patch("/v1/board/issues", { body: "edit" });
+    await http!.post("/v1/board/comments", { body: "comment" });
+    await http!.get("/v1/repositories", {});
+
+    expect(fake.mock.calls).toEqual([
+      ["1/issue/2"],
+      ["create"],
+      ["edit"],
+      ["comment"],
+      [],
+    ]);
+  });
 });

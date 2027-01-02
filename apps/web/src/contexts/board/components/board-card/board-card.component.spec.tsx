@@ -19,12 +19,14 @@ const item: BoardItemRestResponseDto = {
 };
 
 const onMove = vi.fn();
+const onOpen = vi.fn();
 const card = (changes: Partial<BoardItemRestResponseDto> = {}) => {
   render(
     <ul>
       <BoardCard
         item={{ ...item, ...changes }}
         onMove={onMove}
+        onOpen={onOpen}
         focused={{ current: null }}
         onHiddenFocus={() => {}}
       />
@@ -34,19 +36,28 @@ const card = (changes: Partial<BoardItemRestResponseDto> = {}) => {
 };
 
 describe("BoardCard", () => {
-  it("shows its project, number and title, as a link to GitHub", () => {
+  it("shows its project, number and title, which opens the issue", async () => {
     const text = card().textContent;
 
     expect(text).toContain("ui-kit");
     expect(text).toContain("#14");
+    expect(screen.queryByRole("link")).toBeNull();
+    // The status is only for the backlog.
+    expect(screen.queryByText("In progress", { selector: "p" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Add Badge" }));
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
+
+  it("links the title of a pull request to GitHub", () => {
+    card({ type: "pull-request", column: "in-review" });
+
     const link = screen.getByRole("link", {
-      name: "Add Badge, issue on GitHub",
+      name: "Add Badge, pull request on GitHub",
     });
     expect(link.getAttribute("href")).toBe(item.url);
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
-    // The status is only for the backlog.
-    expect(screen.queryByText("In progress", { selector: "p" })).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("links its pull requests, with the project of another repository", () => {
